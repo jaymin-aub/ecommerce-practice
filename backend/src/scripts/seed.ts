@@ -24,13 +24,13 @@ const seedDatabase = async () => {
     console.log(`Hashing passwords and inserting ${users.length} users...`);
     const saltRounds = 10;
     const preparedUsers = await Promise.all(
-      users.map(async (user: any) => {
-        const plainPassword = user.password || "password123";
+      users.map(async (user: Record<string, unknown>) => {
+        const plainPassword = typeof user.password === "string" ? user.password : "password123";
         const hashedPassword = await bcrypt.hash(plainPassword, saltRounds);
         return {
           ...user,
           password: hashedPassword,
-          token: user.token || "",
+          token: typeof user.token === "string" ? user.token : "",
         };
       }),
     );

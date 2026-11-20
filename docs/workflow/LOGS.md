@@ -210,7 +210,7 @@ A structured ledger capturing every key architectural and implementation decisio
 - **Code References:**
   - `frontend/src/app/features/catalog/product-card/product-card.component.ts#L8-L22` - Standalone component, input/output signals, and computed stock guard.
   - `frontend/src/app/features/catalog/product-card/product-card.component.html#L1-L64` - Card layout, `@if` / `@else` stock badges, and disabled button states.
-- **Git Commit:** Pending next commit.
+- **Git Commit:** `c640bb1`
 
 #### [2026-11-20] Frontend: Shared UI Primitives Library (Button, Pagination, Skeleton, Alert)
 - **Actor:** Worker AI & Human Router
@@ -231,6 +231,50 @@ A structured ledger capturing every key architectural and implementation decisio
   - `frontend/src/app/shared/components/skeleton/skeleton-card.component.ts#L1-L15`
   - `frontend/src/app/shared/components/alert/alert.component.ts#L1-L25`
   - `frontend/src/app/shared/index.ts#L1-L4`
+- **Git Commit:** `c640bb1`
+
+#### [2026-11-20] Frontend: Smart CatalogComponent & Traditional Pagination
+- **Actor:** Worker AI & Human Router
+- **Context & What Was Achieved:**
+  - Created smart container `CatalogComponent` in `frontend/src/app/features/catalog/` integrating `ProductService`.
+  - Implemented declarative state switching: renders pulsing `SkeletonCardComponent` grid on loading, `AlertComponent` on error, and responsive 4-column `ProductCardComponent` grid on success.
+  - Wired `PaginationComponent` to trigger `productService.fetchProducts(page, 10)` on user page navigation.
+  - Included empty fallback state via modern `@empty` block.
+- **Decision:**
+  Enforce container/smart vs presentational separation: `CatalogComponent` acts strictly as an orchestrator binding reactive signals from `ProductService` to dumb UI components.
+- **Rationale & Alternatives Considered:**
+  - *Why this choice:* Zero DOM rendering logic in the container; simple template composition using modern control flow (`@if`, `@for (...; track item.id)`, `@empty`).
+- **Code References:**
+  - `frontend/src/app/features/catalog/catalog.component.ts#L1-L34`
+  - `frontend/src/app/features/catalog/catalog.component.html#L1-L62`
+- **Git Commit:** Pending next commit.
+
+#### [2026-11-20] Frontend: NavbarComponent & Full App Shell Assembly
+- **Actor:** Worker AI & Human Router
+- **Context & What Was Achieved:**
+  - Built sticky `NavbarComponent` in `frontend/src/app/layout/navbar/` with store branding, responsive search box, shopping cart live badge (`0`), and auth buttons ("Sign In" / "Register") leveraging `ButtonComponent`.
+  - Assembled full application layout in `frontend/src/app/app.html` with sticky header, main catalog view, and footer.
+  - Updated root component tests in `frontend/src/app/app.spec.ts` to assert application creation and catalog header rendering.
+- **Decision:**
+  Assemble app shell with a unified layout layout and sticky navigation prior to routing setup, enabling immediate visual and manual verification of Flow 1.
+- **Code References:**
+  - `frontend/src/app/layout/navbar/navbar.component.ts#L1-L15`
+  - `frontend/src/app/layout/navbar/navbar.component.html#L1-L45`
+  - `frontend/src/app/app.html#L1-L12`
+  - `frontend/src/app/app.spec.ts#L1-L25`
+- **Git Commit:** Pending next commit.
+
+#### [2026-11-20] Backend: High-Resolution Product Seed Image Refresh
+- **Actor:** Helper Agent & Human Router
+- **Context & What Was Achieved:**
+  - Replaced dead DummyJSON thumbnail URLs across all 30 products in `backend/src/data/data.json` with verified, category-matching Unsplash photography (smartphones, laptops, fragrances, skincare, groceries, home-decoration).
+  - Refactored `backend/src/scripts/seed.ts` to eliminate `any` types, replacing with `Record<string, unknown>` and safe type narrowing.
+  - Re-seeded MongoDB with fresh image URLs and verified image accessibility.
+- **Decision:**
+  Use reliable, direct Unsplash photo URLs for clean visual appeal and to avoid broken CDN images in the frontend catalog.
+- **Code References:**
+  - `backend/src/data/data.json#L1-L1200`
+  - `backend/src/scripts/seed.ts#L25-L35`
 - **Git Commit:** Pending next commit.
 
 ---

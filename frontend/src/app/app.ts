@@ -1,10 +1,12 @@
-import { Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { NavbarComponent } from './layout/navbar/navbar.component';
+import { CatalogComponent } from './features/catalog/catalog.component';
 
 @Component({
-  imports: [],
   selector: 'app-root',
+  standalone: true,
+  imports: [NavbarComponent, CatalogComponent],
   templateUrl: './app.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class App {
-  protected readonly title = signal('frontend');
-}
+export class App {}

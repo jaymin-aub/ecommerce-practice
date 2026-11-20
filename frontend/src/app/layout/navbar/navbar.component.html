@@ -1,0 +1,80 @@
+<header
+  class="sticky top-0 z-50 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800"
+>
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+    <!-- Left: Store Logo & Brand Name -->
+    <div class="flex items-center gap-2.5 shrink-0">
+      <div
+        class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-sm shadow-indigo-200 dark:shadow-none"
+      >
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
+          />
+        </svg>
+      </div>
+      <span class="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
+        Shop<span class="text-indigo-600 dark:text-indigo-400">Flow</span>
+      </span>
+    </div>
+
+    <!-- Center: Search Input Bar -->
+    <div class="flex-1 max-w-md hidden md:block">
+      <div class="relative">
+        <div
+          class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+            />
+          </svg>
+        </div>
+        <input
+          type="text"
+          placeholder="Search products..."
+          class="w-full pl-10 pr-4 py-2 text-sm bg-slate-100 dark:bg-slate-800/80 border border-transparent focus:border-indigo-500 focus:bg-white dark:focus:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-lg placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all"
+        />
+      </div>
+    </div>
+
+    <!-- Right: Actions (Cart & Auth) -->
+    <div class="flex items-center gap-3 shrink-0">
+      <!-- Cart Icon Button with Badge -->
+      <button
+        type="button"
+        class="relative p-2 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        aria-label="View shopping cart"
+      >
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"
+          />
+        </svg>
+        <!-- Live Counter Badge -->
+        <span
+          class="absolute -top-1 -right-1 w-5 h-5 flex items-center justify-center text-[10px] font-bold text-white bg-indigo-600 rounded-full border-2 border-white dark:border-slate-900 shadow-sm"
+        >
+          {{ cartCount() }}
+        </span>
+      </button>
+
+      <div class="h-6 w-px bg-slate-200 dark:bg-slate-800 hidden sm:block"></div>
+
+      <!-- Auth Action Buttons -->
+      <div class="flex items-center gap-2">
+        <app-button variant="ghost" size="sm" ariaLabel="Sign in"> Sign In </app-button>
+        <app-button variant="primary" size="sm" ariaLabel="Register account"> Register </app-button>
+      </div>
+    </div>
+  </div>
+</header>

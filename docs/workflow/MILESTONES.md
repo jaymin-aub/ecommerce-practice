@@ -50,7 +50,7 @@ High-level roadmap structured into **vertical feature flows**. Each milestone de
 - **Definition of Done:**
   - [x] Public `GET /api/products` verified with pagination metadata and `.lean()` queries.
   - [x] Standalone `ProductCardComponent` using `input.required<ProductDto>()` and modern `@if` / `@for` with unique `track`.
-  - [ ] Catalog grid with responsive layout, dynamic stock badges, and empty fallback state (`@empty`).
+  - [x] Catalog grid with responsive layout, dynamic stock badges, and empty fallback state (`@empty`).
   - [ ] Unit tests for `ProductService` and `ProductCardComponent` passing in Vitest.
 - **Detailed Plan:** See [PROGRESS.md](./PROGRESS.md#milestone-2-flow-1--public-catalog-browsing--real-time-stock)
 

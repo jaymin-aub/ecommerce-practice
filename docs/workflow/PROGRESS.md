@@ -33,13 +33,13 @@ This document tracks the **active milestone's in-depth, step-by-step execution p
 4. Flow 1 Shared UI Primitives (Pagination, Skeleton, Alert) [Task-2.3b] (Completed)
    │
    ▼
-5. Catalog Grid & Traditional Pagination (Smart) [Task-2.4] (Ready for Dispatch)
+5. Catalog Grid & Traditional Pagination (Smart) [Task-2.4] (Completed)
    │
    ▼
-6. Top Navbar & App Shell Assembly [Task-2.5]
+6. Top Navbar & App Shell Assembly [Task-2.5] (Completed)
    │
    ▼
-7. Guided Vitest Unit Testing (Practice Gap) [Task-2.6]
+7. Guided Vitest Unit Testing (Practice Gap) [Task-2.6] (Ready for Dispatch)
 ```
 
 ---
@@ -109,7 +109,7 @@ This document tracks the **active milestone's in-depth, step-by-step execution p
     - `Page X of Y` indicator computed from `pagination().page` and `pagination().totalPages`.
     - `Next` button (disabled on last page).
 - **Acceptance Criteria:** Visitors can navigate between pages, fetching fresh sets of 10 products with loading states.
-- **Status:** Ready for Dispatch
+- **Status:** Completed
 
 #### `[Task-2.5]` Top Navbar & App Shell Layout
 - **Owner:** Worker Agent (Terminal 2)
@@ -118,7 +118,7 @@ This document tracks the **active milestone's in-depth, step-by-step execution p
   - Sticky/top navigation bar with store logo, placeholder search input, cart icon with live badge indicator (`0`), and "Log In" / "Register" action buttons.
   - Mount `<app-navbar />` and `<app-catalog />` in `app.html`.
 - **Acceptance Criteria:** Clean full-page desktop & mobile responsive layout matching [PROJECT_DESCRIPTION.md](../PROJECT_DESCRIPTION.md).
-- **Status:** Blocked by Task-2.4
+- **Status:** Completed
 
 #### `[Task-2.6]` Guided Vitest Unit Tests (Deliberate Practice)
 - **Owner:** Human Router & Worker Agent (Terminal 2)
@@ -131,7 +131,7 @@ This document tracks the **active milestone's in-depth, step-by-step execution p
     3. Stock badge shows red `"Out of Stock"` and button is `disabled` when stock is 0.
     4. Clicking "Add to Cart" emits `addToCart` event with product ID.
 - **Learning Takeaway:** Hands-on mastery of Angular component fixtures and Vitest assertions.
-- **Status:** Blocked by Task-2.5
+- **Status:** Ready for Dispatch
 
 ---
 
