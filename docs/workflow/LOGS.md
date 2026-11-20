@@ -247,7 +247,7 @@ A structured ledger capturing every key architectural and implementation decisio
 - **Code References:**
   - `frontend/src/app/features/catalog/catalog.component.ts#L1-L34`
   - `frontend/src/app/features/catalog/catalog.component.html#L1-L62`
-- **Git Commit:** Pending next commit.
+- **Git Commit:** `de704c7`
 
 #### [2026-11-20] Frontend: NavbarComponent & Full App Shell Assembly
 - **Actor:** Worker AI & Human Router
@@ -262,7 +262,7 @@ A structured ledger capturing every key architectural and implementation decisio
   - `frontend/src/app/layout/navbar/navbar.component.html#L1-L45`
   - `frontend/src/app/app.html#L1-L12`
   - `frontend/src/app/app.spec.ts#L1-L25`
-- **Git Commit:** Pending next commit.
+- **Git Commit:** `de704c7`
 
 #### [2026-11-20] Backend: High-Resolution Product Seed Image Refresh
 - **Actor:** Helper Agent & Human Router
@@ -275,6 +275,39 @@ A structured ledger capturing every key architectural and implementation decisio
 - **Code References:**
   - `backend/src/data/data.json#L1-L1200`
   - `backend/src/scripts/seed.ts#L25-L35`
+- **Git Commit:** `de704c7`
+
+#### [2026-11-20] Testing: Full-Stack Automated Verification Strategy (Flow 1)
+- **Actor:** Human Router & Helper AI
+- **Context & What Was Achieved:**
+  - Decided to expand Milestone 2 verification from frontend-only unit tests to full-stack automated verification by adding `[Task-2.7]` (Backend API testing via Vitest + Supertest).
+  - Formulated direct mapping between developer's FastAPI/pytest knowledge (`TestClient(app)`) and Express/Node (`supertest(app)`).
+- **Decision:**
+  Require both frontend component tests (isolated signals, stock badges, button states) and backend route integration tests (HTTP status codes, pagination envelopes, 400/404 error guards) to be green before signing off Milestone 2.
+- **Rationale & Alternatives Considered:**
+  - *Why this choice:* Prevents frontend/backend testing asymmetry; builds deliberate practice in Node.js backend testing early, establishing testing patterns for later complex milestones (Auth JWT guards in Flow 2, Atomic Concurrency tests in Flow 4).
+  - *Rejected alternatives:* Deferring backend testing entirely to Milestone 5 (creates testing debt and delays mastering Node test tooling).
+- **Code References:**
+  - `docs/workflow/PROGRESS.md#L130-L155`
+  - `docs/workflow/MILESTONES.md#L45-L60`
+- **Git Commit:** Pending next commit.
+
+#### [2026-11-20] Architecture: AI-Assisted Testing Guardrails Codified in MODERN_PRACTICES.md
+- **Actor:** Human Router & Worker AI
+- **Context & What Was Achieved:**
+  - Evaluated testing philosophy for AI-assisted engineering and codified Section 4 in `docs/MODERN_PRACTICES.md`.
+  - Defined the 5 Non-Negotiable Backend Pillars (Contract Schema Integrity, Security & 401 Rejections with Data Leak Guards, Boundary Clamping, Domain Invariants, and Concurrency Race Conditions).
+  - Defined the 3 Non-Negotiable Frontend Pillars (Derived State/Computed Signals, User Interaction & Output Event Guards, and Async UI Lifecycles).
+  - Updated `MILESTONES.md` and `PROGRESS.md` with explicit tasks to close test blind spots (Task-2.8 for backend security/boundaries, Task-2.9 for frontend async services).
+- **Decision:**
+  Treat automated tests as immutable invariant guardrails against AI hallucination and silent refactoring drift rather than mere line-coverage vanity metrics.
+- **Rationale & Alternatives Considered:**
+  - *Why this choice:* Prevents regression in critical security layers (like unauthenticated route mutations) and financial safety (concurrency overselling). Gives the Human Router complete confidence when commanding AI agents.
+  - *Rejected alternatives:* Testing static markup, testing third-party library internals, or relying on 100% mocked "mirage" tests that mask runtime failures.
+- **Code References:**
+  - `docs/MODERN_PRACTICES.md#L130-L179` - Testing & Quality Standards section.
+  - `docs/workflow/MILESTONES.md#L50-L120` - Updated milestone Definition of Done gates.
+  - `docs/workflow/PROGRESS.md#L160-L190` - Added Task-2.8 and Task-2.9 hardening tasks.
 - **Git Commit:** Pending next commit.
 
 ---

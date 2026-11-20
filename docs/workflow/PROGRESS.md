@@ -39,7 +39,16 @@ This document tracks the **active milestone's in-depth, step-by-step execution p
 6. Top Navbar & App Shell Assembly [Task-2.5] (Completed)
    │
    ▼
-7. Guided Vitest Unit Testing (Practice Gap) [Task-2.6] (Ready for Dispatch)
+7. Guided Vitest Unit Testing (Frontend) [Task-2.6] (Completed)
+   │
+   ▼
+8. Backend API Integration Testing (Vitest & Supertest) [Task-2.7] (Completed)
+   │
+   ▼
+9. Backend Security & Boundary Hardening [Task-2.8] (Completed)
+   │
+   ▼
+10. Frontend Data Service Testing with HttpTestingController [Task-2.9] (Ready for Dispatch)
 ```
 
 ---
@@ -131,14 +140,54 @@ This document tracks the **active milestone's in-depth, step-by-step execution p
     3. Stock badge shows red `"Out of Stock"` and button is `disabled` when stock is 0.
     4. Clicking "Add to Cart" emits `addToCart` event with product ID.
 - **Learning Takeaway:** Hands-on mastery of Angular component fixtures and Vitest assertions.
+- **Status:** Completed
+
+#### `[Task-2.7]` Backend API Integration Testing with Vitest & Supertest
+- **Owner:** Human Router & Worker Agent (Terminal 2)
+- **Target Files:**
+  - `backend/package.json` — Add `vitest`, `supertest`, `@types/supertest`, and `"test": "vitest run"` script.
+  - `backend/src/tests/product.routes.test.ts`
+- **Scope:**
+  - Write automated API integration tests against Express app using `supertest`:
+    1. `GET /api/products` returns 200 with JSON envelope `{ success: true, pagination, data }`.
+    2. Default pagination returns 10 products.
+    3. Query params `page=2&limit=5` correctly slices products and returns `page: 2` in metadata.
+    4. `GET /api/products/:id` with valid ID returns 200 and product data matching `ProductDto`.
+    5. `GET /api/products/invalid-id` returns 400 Bad Request.
+    6. `GET /api/products/99999` returns 404 Not Found.
+- **Learning Takeaway:** Translating FastAPI `TestClient(app)` knowledge directly into Node.js / Express `supertest(app)` and Vitest suites.
+- **Status:** Completed
+
+#### `[Task-2.8]` Backend Security & Boundary Hardening (MODERN_PRACTICES.md Compliance)
+- **Owner:** Human Router & Worker Agent (Terminal 2)
+- **Target Files:** `backend/src/tests/product.routes.test.ts`
+- **Scope:**
+  - Add security guard test: Assert unauthenticated mutating requests (`POST /api/products`, `DELETE /api/products/1`) return HTTP `401 Unauthorized`.
+  - Add boundary clamping test: Assert excessive limit requests (`GET /api/products?limit=1000`) are clamped to maximum allowed limit (50).
+  - Add page sanitization test: Assert negative/zero page requests (`GET /api/products?page=-1`) default safely to page 1.
+  - Add DTO schema assertion: Verify returned product object contains all required `ProductDto` keys.
+- **Acceptance Criteria:** Backend integration tests satisfy all non-negotiable criteria from `MODERN_PRACTICES.md` Section 4.
+- **Status:** Completed
+
+#### `[Task-2.9]` Frontend Data Service Testing with HttpTestingController
+- **Owner:** Human Router & Worker Agent (Terminal 2)
+- **Target Files:** `frontend/src/app/core/services/product.service.spec.ts`
+- **Scope:**
+  - Configure `TestBed` with `provideHttpClient()` and `provideHttpClientTesting()`.
+  - Write test asserting `fetchProducts()` toggles `loading()` to true, then populates `products()` and `pagination()` on HTTP 200 flush.
+  - Write test asserting HTTP 500 error sets `error()` message and resets `loading()` to false.
+- **Acceptance Criteria:** Frontend reactive signals in `ProductService` are verified against asynchronous network responses and error conditions.
 - **Status:** Ready for Dispatch
 
 ---
 
 ### 4. Verification & Audit Gate
-- [ ] `cd backend && npm run typecheck` passes with zero errors.
-- [ ] `cd frontend && npm run build` compiles cleanly.
-- [ ] `cd frontend && npm test` passes all Vitest test suites.
+- [x] `cd backend && npm run typecheck` passes with zero errors.
+- [x] `cd backend && npm test` passes all Vitest/Supertest API integration test suites.
+- [x] `cd frontend && npm run build` compiles cleanly.
+- [x] `cd frontend && npm test` passes all Vitest test suites.
+- [x] Backend security guard (401) and boundary clamping verified in automated test suite.
+- [ ] Frontend `ProductService` async state lifecycle verified via `HttpTestingController`.
 - [ ] Visual verification: Visit `http://localhost:4200` to confirm live products and pagination work.
 - [ ] Decisions logged in [LOGS.md](./LOGS.md).
 

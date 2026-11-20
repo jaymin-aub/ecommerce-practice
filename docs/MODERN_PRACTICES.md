@@ -127,7 +127,58 @@ A comprehensive rulebook of micro-rules and conventions to follow when writing f
 
 ---
 
-## 4. Git & Code Hygiene Rules
+## 4. Testing & Quality Standards (AI-Assisted Engineering)
+
+In an AI-assisted engineering workflow, the primary goal of testing is **not vanity line-coverage**, but **protecting invariants against AI hallucination and silent contract drift**. Write tests that act as immutable guardrails against unwanted refactoring side effects.
+
+### The 5 Non-Negotiable Backend Tests (Vitest + Supertest)
+
+1. **Happy Path Contract Integrity:**
+   * Assert every route returns HTTP `200` or `201` with the exact envelope `{ success: true, message, data, pagination? }`.
+   * Assert response payloads conform strictly to `@shared` DTOs (e.g., `ProductDto`, `UserResponseDto`).
+2. **Negative & Security Rejection Tests:**
+   * Assert unauthenticated requests to protected mutating routes return HTTP `401 Unauthorized`.
+   * Assert forbidden access to other users' data returns HTTP `403 Forbidden`.
+   * Assert malformed route parameters (e.g., `/products/abc`) return HTTP `400 Bad Request`.
+   * Assert queries for missing IDs return HTTP `404 Not Found`.
+   * **Data Leak Guard:** Explicitly assert that sensitive fields (`password`, internal salt, tokens) are `undefined` on all returned user payloads.
+3. **Boundary & Off-by-One Edge Cases:**
+   * Test zero and negative pagination inputs (`page=0`, `limit=-5`) to verify sanitation defaults.
+   * Test extreme limit requests (`limit=1000`) to verify upper boundary capping.
+   * Test empty database states to confirm responses return `{ data: [], pagination: { total: 0 } }` without throwing unhandled exceptions.
+4. **Business Invariants & Data Integrity:**
+   * Enforce domain invariants that must **never** be broken:
+     * Product inventory stock can never drop below zero (`stock >= 0`).
+     * Order total price must strictly equal `sum(item.price * item.quantity)`.
+     * An empty cart can never proceed through checkout.
+5. **Concurrency & Race Conditions (Inventory Guard):**
+   * Simulate parallel asynchronous requests competing for the same finite resource (e.g., 10 simultaneous orders attempting to buy 1 remaining item).
+   * Verify that exactly **1 request succeeds** (`200 OK`) and the remaining **9 requests are rejected** (`409 Conflict` or `400 Bad Request`).
+   * Verify the database document reflects zero overselling.
+
+### The 3 Non-Negotiable Frontend Tests (Angular Signals + Vitest)
+
+1. **Derived State & Computed Signals:**
+   * Test that signal changes trigger expected computed derivations (e.g., setting `stock = 10` computes `"In Stock"`, `stock = 3` computes `"Only 3 left!"`, `stock = 0` computes `"Out of Stock"` and sets `isOutOfStock = true`).
+2. **User Interaction & Output Event Guards:**
+   * Assert that user clicks on enabled controls emit expected typed payload via `output()` signals.
+   * Assert that click attempts on disabled controls (e.g., "Add to Cart" when `stock === 0`) are completely swallowed and emit nothing.
+3. **Async UI State Lifecycles:**
+   * Assert that `loading() === true` displays skeleton placeholders without layout shifts.
+   * Assert that `error() !== null` displays retryable alert banners.
+   * Assert that empty data arrays display semantic `@empty` fallback UI.
+
+### Testing Anti-Patterns to Strictly Avoid
+* **Do NOT test static markup:** Never write assertions for static headings, footer copyright notices, or CSS classes.
+* **Do NOT test third-party libraries:** Never test whether Express routes HTTP or whether Mongoose validates schemas; test *your* business logic, transformations, and error branches.
+* **Do NOT write 100% mocked "mirage" tests:** Tests where every dependency is mocked only prove that your mocks return what you told them to return, creating a false sense of security while real integration fails.
+
+> **The AI-Assisted Golden Rule:**  
+> *"If an AI agent refactors this codebase while you sleep, what tests guarantee the system didn't lose data, leak credentials, or oversell inventory tomorrow?"* Write those tests first.
+
+---
+
+## 5. Git & Code Hygiene Rules
 
 * **Single Purpose Commits:** Keep commits atomic and use standard conventional commit prefixes (`feat:`, `fix:`, `refactor:`, `style:`, `docs:`, `chore:`).
 * **Zero Warnings & Zero Type Errors:** Code must compile with zero TypeScript errors (`tsc --noEmit`) and zero linter warnings before committing.

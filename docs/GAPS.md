@@ -23,18 +23,18 @@ This document tracks technical areas and concepts that are actively being learne
 
 ### 6. Forms
 
-- [ ] **Template-Driven Forms:** Two-way binding, ngForm, ngModel, form directives, appropriate use cases.
-- [ ] **Reactive Forms:** Structure, explicit controls, non-nullable builders.
-- [ ] **FormControl, FormGroup, FormArray:** Granular control composition and dynamic list handling.
+- [X] **Template-Driven Forms:** Two-way binding, ngForm, ngModel, form directives, appropriate use cases.
+- [X] **Reactive Forms:** Structure, explicit controls, non-nullable builders.
+- [X] **FormControl, FormGroup, FormArray:** Granular control composition and dynamic list handling.
 - [ ] **FormBuilder:** `NonNullableFormBuilder` vs traditional FormBuilder.
-- [ ] **Form Validation:**
+- [X] **Form Validation:**
   - [ ] Built-in validators (`required`, `email`, `min`, `max`, `pattern`).
   - [ ] Custom synchronous validators.
   - [ ] Cross-field validation (e.g., password matching, date ranges).
   - [ ] Async validators (e.g., server-side uniqueness checks).
 - [ ] **Dynamic Forms:** Generating form structures dynamically from schema/metadata.
-- [ ] **Form Submission:** Handling submit events, dirty/touched state tracking, reset mechanics.
-- [ ] **Handling Form Errors:** Accessible error messages, validation feedback timing (`touched` vs `dirty`).
+- [X] **Form Submission:** Handling submit events, dirty/touched state tracking, reset mechanics.
+- [X] **Handling Form Errors:** Accessible error messages, validation feedback timing (`touched` vs `dirty`).
 - [ ] **ControlValueAccessor (CVA):** Integrating custom UI components into Angular Forms.
 - [ ] **Custom Form Controls:** Designing reusable, accessible custom form inputs.
 
@@ -73,8 +73,6 @@ This document tracks technical areas and concepts that are actively being learne
 
 ## 3. Node.js & Backend Knowledge Gaps
 
-
-
 ### 13. Real-Time Communication (WebSockets & Socket.IO)
 
 - [ ] **What are WebSockets:** Protocol fundamentals, TCP socket handshake, full-duplex bidirectional communication vs request-response.
@@ -103,4 +101,3 @@ This document tracks technical areas and concepts that are actively being learne
 - [ ] **Testing Authentication:** JWT token generation, expired token rejections, role-based authorization checks.
 - [ ] **Database Testing:** In-memory MongoDB testing (`mongodb-memory-server`) or isolated test databases, verifying atomic operations.
 - [ ] **Test Coverage:** Generating and interpreting coverage reports (lines, branches, functions).
-

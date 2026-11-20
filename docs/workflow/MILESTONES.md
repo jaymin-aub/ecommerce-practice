@@ -47,11 +47,18 @@ High-level roadmap structured into **vertical feature flows**. Each milestone de
     - Building Flow 1 primitives now: `PaginationComponent`, `SkeletonCardComponent`, and `AlertComponent`.
     - `BadgeComponent` extraction deferred/skipped because `ProductCardComponent` already handles inline status badges cleanly with zero bloat.
   - **Reactive State via Signals:** `ProductService` uses private signals (`#products`, `#pagination`, `#loading`, `#error`) exposed as `.asReadonly()`. Avoid manual RxJS subscriptions in templates.
+  - **Full-Stack Testing Strategy (AI-Assisted Guardrails per MODERN_PRACTICES.md):**
+    - **Backend 5 Pillars:** Schema integrity, negative security rejections (401 on unauthenticated mutating routes), boundary clamping (`limit` capped to 50, `page` $\ge 1$), business invariants, and atomic concurrency.
+    - **Frontend 3 Pillars:** Derived state/computed signals, user interaction guards (swallowing clicks when disabled), and async UI lifecycles (loading skeletons, error alerts, `@empty` states).
 - **Definition of Done:**
   - [x] Public `GET /api/products` verified with pagination metadata and `.lean()` queries.
   - [x] Standalone `ProductCardComponent` using `input.required<ProductDto>()` and modern `@if` / `@for` with unique `track`.
   - [x] Catalog grid with responsive layout, dynamic stock badges, and empty fallback state (`@empty`).
-  - [ ] Unit tests for `ProductService` and `ProductCardComponent` passing in Vitest.
+  - [x] Frontend unit tests for `ProductCardComponent` passing in Vitest (computed badges, interaction emission, disabled click guard).
+  - [x] Backend API integration tests for catalog routes (`GET /api/products`) passing in Vitest & Supertest.
+  - [ ] Backend security integration tests: mutating catalog routes (`POST`, `PUT`, `DELETE`) reject unauthenticated requests with HTTP `401 Unauthorized`.
+  - [ ] Backend boundary integration tests: pagination limits clamped (`limit=1000` $\rightarrow 50$) and page sanitized (`page <= 0` $\rightarrow 1$).
+  - [ ] Frontend service integration tests: `ProductService` verified for loading signals, DTO mapping, and error catching using `HttpTestingController`.
 - **Detailed Plan:** See [PROGRESS.md](./PROGRESS.md#milestone-2-flow-1--public-catalog-browsing--real-time-stock)
 
 ---
@@ -79,6 +86,9 @@ High-level roadmap structured into **vertical feature flows**. Each milestone de
   - [ ] Functional `HttpInterceptorFn` attaching bearer tokens to outgoing API requests.
   - [ ] `AuthService` exposing readonly state signals (`currentUser`, `isLoggedIn`).
   - [ ] Guest interception prompt triggered when unauthenticated users attempt restricted actions.
+  - [ ] **Security Data Leak Guard:** Automated test asserting `password` and credential hashes are strictly `undefined` on all returned user payloads.
+  - [ ] **Negative Auth Tests:** Automated tests asserting HTTP `401` on expired/malformed tokens and HTTP `400` on duplicate registrations.
+  - [ ] **Form State Tests:** Angular component tests verifying validation feedback displays only when controls are `touched` or `dirty`.
 - **Detailed Plan:** See [PROGRESS.md](./PROGRESS.md#milestone-3-flow-2--authentication-session-restore--guest-interception)
 
 ---
@@ -104,6 +114,8 @@ High-level roadmap structured into **vertical feature flows**. Each milestone de
   - [ ] Slide-out cart drawer component with quantity controls, line-item subtotals, and grand total summary.
   - [ ] Live cart badge in top navigation reacting instantly to additions and deletions via Signals.
   - [ ] Product card stock count decrements immediately upon cart addition; disables button when stock hits 0.
+  - [ ] **Concurrency Race Condition Test:** Automated test firing 10 parallel requests for 1 remaining stock item proving exactly 1 succeeds (`200 OK`) and 9 are rejected (`409 Conflict` or `400 Bad Request`).
+  - [ ] **Domain Invariant Test:** Automated test asserting product stock can never drop below zero under any load.
 - **Detailed Plan:** See [PROGRESS.md](./PROGRESS.md#milestone-4-flow-3--4--shopping-cart--atomic-inventory-sync)
 
 ---

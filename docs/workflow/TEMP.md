@@ -108,3 +108,83 @@ Key architectural edge cases and design decisions to be aware of throughout deve
 6. **The "Human Router" Context Drift Risk:**
    - *Risk:* Worker Agent modifying interfaces locally in `backend/` without updating `shared/` causes split-brain drift.
    - *Decision:* Golden rule: `shared/` is the single source of truth. Contract updates must be finalized in `shared/` first before code is written.
+
+---
+
+## 8. The Human-Router Guide: What You Must Know When Commanding AI to Write Tests
+
+As the Lead Engineer / Human Router, commanding an AI to write tests requires understanding the failure modes of AI code generation. Left unguided, AI tends to write **"vanity tests"** (happy paths and 100% mocked tests that prove nothing).
+
+Here is the full-stack engineering mental model and checklist you must possess to direct AI effectively:
+
+---
+
+### Part 1: The Core Psychology & Traps of AI-Generated Tests
+
+1. **The "Happy-Path" Bias:**
+   - *AI Tendency:* AI naturally writes tests for valid inputs only (`200 OK`).
+   - *Your Job:* **Explicitly dictate the negative cases.** Force the AI to test missing fields, malformed IDs, expired JWTs, out-of-stock clicks, and network drops.
+
+2. **The "Mirage Test" Trap (Over-Mocking):**
+   - *AI Tendency:* Mocking the controller, the service, and the database so heavily that the test passes, but the real app crashes on launch.
+   - *Your Job:* Enforce real boundaries:
+     - In **Backend**: Use `supertest(app)` against a real test database (or MongoDB instance) so routes, middleware, and queries actually execute.
+     - In **Frontend**: Test dumb components with real DOM fixtures, and test services with `HttpTestingController` (only mock the raw HTTP wire).
+
+3. **The "Tautology" Assertion Trap:**
+   - *AI Tendency:* Writing assertions where the expected output is derived from the function itself (`expect(fn(x)).toBe(fn(x))`).
+   - *Your Job:* Insist on literal, hardcoded expected values (`expect(res.body.data).toHaveLength(10)`, `expect(priceText).toBe('$499.99')`).
+
+4. **Testing Implementation Details vs. User Behavior:**
+   - *AI Tendency:* Testing internal private variables or specific Tailwind CSS utility classes (`.bg-emerald-100`).
+   - *Your Job:* Enforce testing **behavior and contracts**:
+     - *Bad:* Asserting class name `text-xs font-semibold`.
+     - *Good:* Asserting text content contains `"Only 3 left!"` and button has `disabled` attribute.
+
+---
+
+### Part 2: What You Must Know in Backend (Node.js + Express + Vitest)
+
+| Technical Concept | What You Must Know When Commanding AI | Red Flag If AI Does This |
+| :--- | :--- | :--- |
+| **Server Lifecycle (`app.listen` vs `supertest`)** | `supertest` takes the raw Express `app` and simulates HTTP requests in memory. The app must NOT call `app.listen(port)` during tests, or port collision errors (`EADDRINUSE`) will occur. | AI imports `app` and tests fail with port collision or tests hang. |
+| **Database Connections & Teardown** | Database connections must be explicitly opened in `beforeAll()` and closed in `afterAll()`. If unclosed, Vitest worker threads hang indefinitely. | Tests pass, but Vitest refuses to exit. |
+| **Data Pollution Across Tests** | Tests share the database state. If Test 1 mutates or deletes item `id: 1`, Test 2 might fail because item `id: 1` is gone. | Tests pass when run individually, but fail when run together. |
+| **Security & Leak Invariants** | You must instruct AI to assert that sensitive fields (`password`, salt, internal tokens) are `undefined` on all returned JSON user objects. | AI only asserts `res.status === 200` without inspecting body for credential leaks. |
+| **Boundary Clamping** | Backend must handle bad client queries (`page=-5`, `limit=99999`). AI must assert that `limit` is clamped to `MAX_LIMIT` and `page` defaults to `1`. | AI only tests `page=1&limit=10`. |
+
+---
+
+### Part 3: What You Must Know in Frontend (Angular 22 Signals + Vitest)
+
+| Technical Concept | What You Must Know When Commanding AI | Red Flag If AI Does This |
+| :--- | :--- | :--- |
+| **Signal Inputs (`input.required<T>()`)** | Modern Angular Signal inputs are read-only functions. You cannot write `component.product = mock`. You **must** use `fixture.componentRef.setInput('product', mock)`. | AI writes legacy `@Input()` assignment `component.product = ...` causing runtime errors. |
+| **Change Detection Timing (`fixture.detectChanges()`)** | Angular does NOT automatically re-render the DOM when signal inputs change in tests. You **must** call `fixture.detectChanges()` after every `setInput()` before inspecting DOM elements. | AI writes assertions immediately after `setInput`, resulting in false failures. |
+| **Signal Outputs (`output<T>()`)** | Modern `output()` is tested by subscribing to the output stream before triggering the action: `component.addToCart.subscribe(val => id = val)`. | AI uses legacy EventEmitter mocks or attempts to call non-existent methods. |
+| **HTTP Testing (`HttpTestingController`)** | When testing services, Angular doesn't make real network calls. The test flow is: (1) Trigger service call $\rightarrow$ (2) `expectOne(url)` $\rightarrow$ (3) `flush(mockData)` $\rightarrow$ (4) Assert signal value $\rightarrow$ (5) `httpTestingController.verify()`. | AI attempts to use `fetch` mocks or allows requests to escape to real servers. |
+| **OnPush Change Detection** | Components with `ChangeDetectionStrategy.OnPush` require explicit fixture change detection cycles in tests. | AI tests pass with default change detection but fail on OnPush components. |
+
+---
+
+### Part 4: The 4-Part Prompt Formula for AI Testing
+
+Whenever you command an AI to write tests, structure your prompt using this exact 4-part formula:
+
+```text
+1. TARGET & TEST TYPE:
+   "Write an [isolated component unit test | integration API test] for [FilePath] using Vitest."
+
+2. CONSTRAINTS & ISOLATION:
+   "Use real [TestBed fixture | supertest(app) with local MongoDB]. Do NOT mock [key business logic]."
+
+3. TEST MATRIX (Happy + Negative + Boundary):
+   - Happy Path: [Exact action -> expected HTTP status & exact DTO schema]
+   - Negative Path: [Unauthenticated/missing token -> expected 401]
+   - Negative Path: [Invalid param / non-existent ID -> expected 400 / 404]
+   - Boundary Case: [Stock === 0 -> assert button disabled and output swallowed]
+   - Boundary Case: [Query param limit=1000 -> clamped to 100]
+
+4. VERIFICATION COMMAND:
+   "Verify by running [npm test command] and confirm 0 errors."
+```
