@@ -36,7 +36,7 @@ High-level roadmap structured into **vertical feature flows**. Each milestone de
 - **Core Challenges:**
   - Preventing change detection loops or function re-execution in template bindings; strictly using `computed()` signals.
 - **Definition of Done:**
-  - [ ] Public `GET /api/products` verified with pagination metadata and `.lean()` queries.
+  - [x] Public `GET /api/products` verified with pagination metadata and `.lean()` queries.
   - [ ] Standalone `ProductCardComponent` using `input.required<Product>()` and modern `@if` / `@for` with unique `track`.
   - [ ] Catalog grid with responsive layout, dynamic stock badges, and empty fallback state (`@empty`).
   - [ ] Unit tests for `ProductService` and `ProductCardComponent` passing in Vitest.

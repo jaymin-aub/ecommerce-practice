@@ -9,94 +9,120 @@ This document tracks the **active milestone's in-depth, step-by-step execution p
 
 ---
 
-## Active Milestone: Milestone 1 — Spec Foundation, API Contracts & Shared DTOs
+## Active Milestone: Milestone 2 — Flow 1: Public Catalog Browsing & Real-Time Stock (End-to-End)
 
 ### 1. Human Gatekeeping & Sign-Off
-- [x] Initial repository baseline committed and verified.
-- [x] MongoDB connectivity and seed verified (30 products, 30 users).
-- [x] 17-endpoint REST API inventory mapped and approved.
-- [x] Public route access bug fix approved and applied (`GET /api/products`).
-- [x] Shared contract structure approved and created in `shared/`.
+- [x] Milestone 1 verified and completed (Contracts in `shared/`, `@shared/*` path aliases working, 0 compile errors).
+- [x] Low stock threshold agreed: $\le 5$ items triggers yellow warning badge.
+- [x] Traditional pagination UX agreed (`Prev`, `Page X of Y`, `Next`).
+- [x] Guided Vitest testing plan approved (translating pytest/FastAPI testing concepts into Vitest).
 
 ---
 
 ### 2. Dependency Order
 ```
-1. Baseline Setup & Seed (Completed)
+1. HTTP Client & API Config (Frontend) [Task-2.1] (Completed)
    │
    ▼
-2. Unblock Public Routes [Task-1.4] (Completed)
+2. Frontend ProductService with Signals [Task-2.2] (Completed)
    │
    ▼
-3. Draft Shared Contracts in shared/ [Task-1.5] (Completed)
+3. Standalone ProductCardComponent (Dumb) [Task-2.3] (Ready for Dispatch)
    │
    ▼
-4. Configure Path Aliasing & Verify [Task-1.6] (Completed)
+4. Catalog Grid & Traditional Pagination (Smart) [Task-2.4]
+   │
+   ▼
+5. Top Navbar & App Shell Assembly [Task-2.5]
+   │
+   ▼
+6. Guided Vitest Unit Testing (Practice Gap) [Task-2.6]
 ```
 
 ---
 
 ### 3. Detailed Step-by-Step Task Checklist
 
-#### `[Task-1.1]` Git Baseline Commit
-- **Owner:** Human Router
-- **Scope:** Stage existing baseline files and establish clean git history.
-- **Status:** Completed (Commit `8e7c3f2`)
-
-#### `[Task-1.2]` Database Verification & Seeding
+#### `[Task-2.1]` Frontend HTTP Setup & API Configuration
 - **Owner:** Worker Agent (Terminal 2)
-- **Target Files:** `backend/.env`, `backend/src/scripts/seed.ts`
-- **Scope:** Verify MongoDB local connection and execute seeder.
-- **Status:** Completed (30 products and 30 users seeded successfully)
-
-#### `[Task-1.3]` Backend CORS Configuration
-- **Owner:** Worker Agent (Terminal 2)
-- **Target Files:** `backend/app.ts`, `backend/package.json`
-- **Scope:** Install `cors` package and whitelist Angular origin (`http://localhost:4200`, `http://127.0.0.1:4200`).
-- **Status:** Completed (Commit `b86a02c`)
-
-#### `[Task-1.4]` Unblock Public Access for Product Catalog Routes
-- **Owner:** Worker Agent (Terminal 2)
-- **Target Files:** `backend/src/routes/product.routes.ts`
-- **Scope:** 
-  - Remove blanket `productRouter.use(authMiddleware)` that blocks all product routes.
-  - Keep `GET /` (list products) and `GET /:id` (get single product) **public** so guest visitors can browse.
-  - Apply `authMiddleware` specifically to mutating routes (`POST /`, `PUT /:id`, `PATCH /:id`, `DELETE /:id`).
-- **Status:** Completed
-
-#### `[Task-1.5]` Draft Single-Source-of-Truth Contracts & DTOs in `shared/`
-- **Owner:** Helper Agent (Terminal 1)
 - **Target Files:**
-  - `shared/src/types/api.types.ts` — `ApiResponse<T>`, `PaginationMeta`, `ApiErrorResponse`
-  - `shared/src/types/product.types.ts` — `ProductDto`, `StockStatus`
-  - `shared/src/types/auth.types.ts` — `LoginDto`, `SignupDto`, `AuthResponseDto`
-  - `shared/src/types/user.types.ts` — `UserResponseDto`, `Address`, `Company`
-  - `shared/src/types/cart.types.ts` — `AddToCartDto`, `UpdateCartItemDto`, `CartItemDto`, `CartSummaryDto`
-  - `shared/src/index.ts` — Barrel export for clean imports
+  - `frontend/src/app/app.config.ts` — Add `provideHttpClient()`
+  - `frontend/src/app/core/config/api.config.ts` — Base API URL constant (`http://localhost:3000/api`)
+- **Acceptance Criteria:** `HttpClient` available throughout application without `HttpClientModule`.
 - **Status:** Completed
 
-#### `[Task-1.6]` Configure TypeScript Path Aliases (`@shared/*`)
+#### `[Task-2.2]` Frontend `ProductService` with Signals
 - **Owner:** Worker Agent (Terminal 2)
-- **Target Files:** `backend/tsconfig.json`, `frontend/tsconfig.json`, `frontend/tsconfig.app.json`
-- **Scope:** Add compiler `paths` mapping `@shared` and `@shared/*` to `../shared/src/*` in both tsconfigs.
+- **Target Files:** `frontend/src/app/core/services/product.service.ts`
+- **Scope:**
+  - Private state signals: `#products = signal<ProductDto[]>([])`, `#pagination = signal<PaginationMeta | null>(null)`, `#loading = signal(false)`, `#error = signal<string | null>(null)`.
+  - Expose readonly signals: `products = this.#products.asReadonly()`, `pagination = this.#pagination.asReadonly()`, etc.
+  - Method `fetchProducts(page = 1, limit = 10)` calling `GET /api/products` and updating signals.
+- **Acceptance Criteria:** Service successfully fetches products from backend and updates reactive signals without manual RxJS subscriptions.
 - **Status:** Completed
+
+#### `[Task-2.3]` Standalone `ProductCardComponent` (Dumb / Presentational)
+- **Owner:** Worker Agent (Terminal 2)
+- **Target Files:** `frontend/src/app/features/catalog/product-card/product-card.component.ts`
+- **Scope:**
+  - Input: `product = input.required<ProductDto>()`.
+  - Output: `addToCart = output<number>()` (emits product ID).
+  - Dynamic Stock Badge Logic:
+    - `stock > 5` $\rightarrow$ 🟢 Green (`In Stock (X left)`)
+    - `1 <= stock <= 5` $\rightarrow$ 🟡 Yellow (`Only X left!`)
+    - `stock === 0` $\rightarrow$ 🔴 Red (`Out of Stock`)
+  - "Add to Cart" button disabled when `product().stock === 0`.
+  - Modern control flow: `@if` for stock states, clean Tailwind CSS v4 styling.
+- **Acceptance Criteria:** Component renders title, price, thumbnail, badge, and disabled state with zero internal HTTP or routing logic.
+- **Status:** Ready for Dispatch
+
+#### `[Task-2.4]` Catalog Grid & Traditional Pagination (Smart / Container)
+- **Owner:** Worker Agent (Terminal 2)
+- **Target Files:** `frontend/src/app/features/catalog/catalog.component.ts`, `catalog.component.html`
+- **Scope:**
+  - Injects `ProductService` via modern `inject(ProductService)`.
+  - Calls `fetchProducts(1, 10)` in `ngOnInit()`.
+  - Renders responsive grid using `@for (item of products(); track item.id)`.
+  - Empty fallback state via `@empty` block.
+  - Traditional Pagination Bar:
+    - `Previous` button (disabled on page 1).
+    - `Page X of Y` indicator computed from `pagination().page` and `pagination().totalPages`.
+    - `Next` button (disabled on last page).
+- **Acceptance Criteria:** Visitors can navigate between pages, fetching fresh sets of 10 products with loading states.
+- **Status:** Blocked by Task-2.3
+
+#### `[Task-2.5]` Top Navbar & App Shell Layout
+- **Owner:** Worker Agent (Terminal 2)
+- **Target Files:** `frontend/src/app/layout/navbar/navbar.component.ts`, `frontend/src/app/app.html`
+- **Scope:**
+  - Sticky/top navigation bar with store logo, placeholder search input, cart icon with live badge indicator (`0`), and "Log In" / "Register" action buttons.
+  - Mount `<app-navbar />` and `<app-catalog />` in `app.html`.
+- **Acceptance Criteria:** Clean full-page desktop & mobile responsive layout matching [PROJECT_DESCRIPTION.md](../PROJECT_DESCRIPTION.md).
+- **Status:** Blocked by Task-2.4
+
+#### `[Task-2.6]` Guided Vitest Unit Tests (Deliberate Practice)
+- **Owner:** Human Router & Worker Agent (Terminal 2)
+- **Target Files:**
+  - `frontend/src/app/features/catalog/product-card/product-card.component.spec.ts`
+- **Scope:**
+  - Write test suite asserting:
+    1. Component renders product title and formatted price.
+    2. Stock badge shows yellow `"Only 3 left!"` when stock is 3.
+    3. Stock badge shows red `"Out of Stock"` and button is `disabled` when stock is 0.
+    4. Clicking "Add to Cart" emits `addToCart` event with product ID.
+- **Learning Takeaway:** Hands-on mastery of Angular component fixtures and Vitest assertions.
+- **Status:** Blocked by Task-2.5
 
 ---
 
 ### 4. Verification & Audit Gate
-- [x] `backend` compiles cleanly with zero TypeScript errors (`cd backend && npm run typecheck`).
-- [x] `frontend` compiles cleanly with zero TypeScript errors (`cd frontend && npx tsc -p tsconfig.app.json --noEmit`).
-- [x] All architectural decisions logged in [LOGS.md](./LOGS.md).
+- [ ] `cd backend && npm run typecheck` passes with zero errors.
+- [ ] `cd frontend && npm run build` compiles cleanly.
+- [ ] `cd frontend && npm test` passes all Vitest test suites.
+- [ ] Visual verification: Visit `http://localhost:4200` to confirm live products and pagination work.
+- [ ] Decisions logged in [LOGS.md](./LOGS.md).
 
 ---
 
-## Upcoming Milestones (Outline Only)
-
-Detailed execution plans for upcoming milestones will be generated in this document **only when commanded by the developer**:
-
-- **Milestone 2:** Flow 1 — Public Catalog Browsing & Real-Time Stock (End-to-End)
-- **Milestone 3:** Flow 2 — Authentication, Session Restore & Guest Interception (End-to-End)
-- **Milestone 4:** Flow 3 & 4 — Shopping Cart & Atomic Inventory Sync (End-to-End)
-- **Milestone 5:** Flow 5 — Adversarial Testing, Performance & Production Polish
-
-*(Refer to [MILESTONES.md](./MILESTONES.md) for full descriptions, user stories, and acceptance criteria).*
+## Completed Milestones
+- [x] **Milestone 1:** Spec Foundation, API Contracts & Shared DTOs (Completed & Verified)

@@ -174,7 +174,26 @@ A structured ledger capturing every key architectural and implementation decisio
 ---
 
 ### Phase 2: Flow 1 — Public Catalog Browsing & Real-Time Stock
-*(Fill upon executing Milestone 2 tasks)*
+
+#### [2026-11-20] Frontend: Data-First (Bottom-Up) Architecture for Feature Flows
+- **Actor:** Human Router & Worker AI
+- **Context & What Was Achieved:**
+  - Implemented `ProductService` using Angular Signals and configured HTTP providers prior to building the catalog UI components.
+- **Decision:**
+  Adopt a strict **Data-First (Bottom-Up)** engineering sequence for feature slices: Shared Contracts (`@shared`) $\rightarrow$ Data Services & Reactive State (Signals) $\rightarrow$ Dumb / Smart Components & Templates.
+- **Rationale & Alternatives Considered:**
+  - *Why this choice:* 
+    1. Once single-source-of-truth contracts exist in `@shared` (`ProductDto`, `ApiResponse`), building the service first establishes the reactive state layer (`products()`, `loading()`, `error()`). 
+    2. Components and HTML templates then have strongly-typed signals ready for direct binding without guesswork, placeholder mock objects, or refactoring.
+    3. Guarantees hard runtime privacy using ECMAScript `#` fields so state mutations remain strictly encapsulated inside service methods, exposing only `.asReadonly()` signals to components.
+    4. Enforces robust async lifecycle management (`try / catch / finally` with `firstValueFrom`) at the data boundary before templates touch the state.
+  - *Rejected alternatives:*
+    - *UI-First (Top-Down with Mock Objects):* Mocking HTML/CSS templates first with local fake objects and wiring services afterward. Discarded because it creates naming drift against `@shared`, requires refactoring component bindings twice, and delays real HTTP contract integration.
+- **Code References:**
+  - `frontend/src/app/core/services/product.service.ts#L10-L54` - `ProductService` state encapsulation and `fetchProducts` implementation.
+  - `frontend/src/app/core/config/api.config.ts#L1` - Centralized `API_BASE_URL`.
+  - `frontend/src/app/app.config.ts#L7-L10` - `provideHttpClient()` root configuration.
+- **Git Commit:** `373ff6c`
 
 ---
 
