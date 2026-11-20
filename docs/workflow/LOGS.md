@@ -290,7 +290,7 @@ A structured ledger capturing every key architectural and implementation decisio
 - **Code References:**
   - `docs/workflow/PROGRESS.md#L130-L155`
   - `docs/workflow/MILESTONES.md#L45-L60`
-- **Git Commit:** Pending next commit.
+- **Git Commit:** `8c0e39e` & `23ef4c9`
 
 #### [2026-11-20] Architecture: AI-Assisted Testing Guardrails Codified in MODERN_PRACTICES.md
 - **Actor:** Human Router & Worker AI
@@ -308,6 +308,20 @@ A structured ledger capturing every key architectural and implementation decisio
   - `docs/MODERN_PRACTICES.md#L130-L179` - Testing & Quality Standards section.
   - `docs/workflow/MILESTONES.md#L50-L120` - Updated milestone Definition of Done gates.
   - `docs/workflow/PROGRESS.md#L160-L190` - Added Task-2.8 and Task-2.9 hardening tasks.
+- **Git Commit:** `96be04e`
+
+#### [2026-11-20] Frontend: Async Service Testing with HttpTestingController
+- **Actor:** Worker AI & Human Router
+- **Context & What Was Achieved:**
+  - Implemented unit test suite for `ProductService` in `frontend/src/app/core/services/product.service.spec.ts` using `HttpTestingController` and `provideHttpClientTesting()`.
+  - Tested reactive signal lifecycles: verified `#loading()` transitions (`false` -> `true` during request -> `false` upon flush).
+  - Tested success path: verified `#products()` and `#pagination()` are updated with flushed API payloads.
+  - Tested error handling: verified HTTP 500 error populates `#error()` message signal while resetting `#loading()` to false.
+  - Added `httpMock.verify()` in `afterEach()` to guarantee no unexpected or unhandled HTTP requests escape.
+- **Decision:**
+  Use `HttpTestingController` to isolate frontend service tests from real network calls while verifying asynchronous reactive signal state transitions.
+- **Code References:**
+  - `frontend/src/app/core/services/product.service.spec.ts#L1-L101`
 - **Git Commit:** Pending next commit.
 
 ---

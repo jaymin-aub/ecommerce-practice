@@ -56,9 +56,9 @@ High-level roadmap structured into **vertical feature flows**. Each milestone de
   - [x] Catalog grid with responsive layout, dynamic stock badges, and empty fallback state (`@empty`).
   - [x] Frontend unit tests for `ProductCardComponent` passing in Vitest (computed badges, interaction emission, disabled click guard).
   - [x] Backend API integration tests for catalog routes (`GET /api/products`) passing in Vitest & Supertest.
-  - [ ] Backend security integration tests: mutating catalog routes (`POST`, `PUT`, `DELETE`) reject unauthenticated requests with HTTP `401 Unauthorized`.
-  - [ ] Backend boundary integration tests: pagination limits clamped (`limit=1000` $\rightarrow 50$) and page sanitized (`page <= 0` $\rightarrow 1$).
-  - [ ] Frontend service integration tests: `ProductService` verified for loading signals, DTO mapping, and error catching using `HttpTestingController`.
+  - [x] Backend security integration tests: mutating catalog routes (`POST`, `PUT`, `DELETE`) reject unauthenticated requests with HTTP `401 Unauthorized`.
+  - [x] Backend boundary integration tests: pagination limits clamped (`limit=1000` $\rightarrow 100$) and page sanitized (`page <= 0` $\rightarrow 1$).
+  - [x] Frontend service integration tests: `ProductService` verified for loading signals, DTO mapping, and error catching using `HttpTestingController`.
 - **Detailed Plan:** See [PROGRESS.md](./PROGRESS.md#milestone-2-flow-1--public-catalog-browsing--real-time-stock)
 
 ---

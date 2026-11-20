@@ -48,7 +48,7 @@ This document tracks the **active milestone's in-depth, step-by-step execution p
 9. Backend Security & Boundary Hardening [Task-2.8] (Completed)
    │
    ▼
-10. Frontend Data Service Testing with HttpTestingController [Task-2.9] (Ready for Dispatch)
+10. Frontend Data Service Testing with HttpTestingController [Task-2.9] (Completed)
 ```
 
 ---
@@ -177,7 +177,7 @@ This document tracks the **active milestone's in-depth, step-by-step execution p
   - Write test asserting `fetchProducts()` toggles `loading()` to true, then populates `products()` and `pagination()` on HTTP 200 flush.
   - Write test asserting HTTP 500 error sets `error()` message and resets `loading()` to false.
 - **Acceptance Criteria:** Frontend reactive signals in `ProductService` are verified against asynchronous network responses and error conditions.
-- **Status:** Ready for Dispatch
+- **Status:** Completed
 
 ---
 
@@ -187,11 +187,12 @@ This document tracks the **active milestone's in-depth, step-by-step execution p
 - [x] `cd frontend && npm run build` compiles cleanly.
 - [x] `cd frontend && npm test` passes all Vitest test suites.
 - [x] Backend security guard (401) and boundary clamping verified in automated test suite.
-- [ ] Frontend `ProductService` async state lifecycle verified via `HttpTestingController`.
-- [ ] Visual verification: Visit `http://localhost:4200` to confirm live products and pagination work.
-- [ ] Decisions logged in [LOGS.md](./LOGS.md).
+- [x] Frontend `ProductService` async state lifecycle verified via `HttpTestingController`.
+- [x] Visual verification: Visit `http://localhost:4200` to confirm live products and pagination work.
+- [x] Decisions logged in [LOGS.md](./LOGS.md).
 
 ---
 
 ## Completed Milestones
 - [x] **Milestone 1:** Spec Foundation, API Contracts & Shared DTOs (Completed & Verified)
+- [x] **Milestone 2:** Flow 1 — Public Catalog Browsing & Real-Time Stock (Completed & Verified)
