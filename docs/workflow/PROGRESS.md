@@ -27,16 +27,19 @@ This document tracks the **active milestone's in-depth, step-by-step execution p
 2. Frontend ProductService with Signals [Task-2.2] (Completed)
    │
    ▼
-3. Standalone ProductCardComponent (Dumb) [Task-2.3] (Ready for Dispatch)
+3. Standalone ProductCardComponent (Dumb) [Task-2.3] (Completed)
    │
    ▼
-4. Catalog Grid & Traditional Pagination (Smart) [Task-2.4]
+4. Flow 1 Shared UI Primitives (Pagination, Skeleton, Alert) [Task-2.3b] (Completed)
    │
    ▼
-5. Top Navbar & App Shell Assembly [Task-2.5]
+5. Catalog Grid & Traditional Pagination (Smart) [Task-2.4] (Ready for Dispatch)
    │
    ▼
-6. Guided Vitest Unit Testing (Practice Gap) [Task-2.6]
+6. Top Navbar & App Shell Assembly [Task-2.5]
+   │
+   ▼
+7. Guided Vitest Unit Testing (Practice Gap) [Task-2.6]
 ```
 
 ---
@@ -74,7 +77,24 @@ This document tracks the **active milestone's in-depth, step-by-step execution p
   - "Add to Cart" button disabled when `product().stock === 0`.
   - Modern control flow: `@if` for stock states, clean Tailwind CSS v4 styling.
 - **Acceptance Criteria:** Component renders title, price, thumbnail, badge, and disabled state with zero internal HTTP or routing logic.
-- **Status:** Ready for Dispatch
+- **Status:** Completed
+
+#### `[Task-2.3b]` Flow 1 Shared UI Primitives (`Button`, `Pagination`, `SkeletonCard`, `Alert`)
+- **Owner:** Worker Agent (Terminal 2)
+- **Target Files:**
+  - `frontend/src/app/shared/components/button/button.component.ts`
+  - `frontend/src/app/shared/components/pagination/pagination.component.ts`
+  - `frontend/src/app/shared/components/skeleton/skeleton-card.component.ts`
+  - `frontend/src/app/shared/components/alert/alert.component.ts`
+  - `frontend/src/app/shared/index.ts`
+- **Scope:**
+  - `ButtonComponent`: Signals inputs (`variant`, `size`, `disabled`, `loading`), `<ng-content />`, and guarded click emission.
+  - `PaginationComponent`: Standalone pagination control utilizing `ButtonComponent` and emitting `pageChange`.
+  - `SkeletonCardComponent`: Pulsing animated placeholder cards matching product card dimensions during loading.
+  - `AlertComponent`: Clean dismissible / retryable banner for API and network errors.
+  - Barrel export from `shared/index.ts`.
+- **Acceptance Criteria:** Clean reusable presentational UI library compiling without errors, unblocking smart container components.
+- **Status:** Completed
 
 #### `[Task-2.4]` Catalog Grid & Traditional Pagination (Smart / Container)
 - **Owner:** Worker Agent (Terminal 2)
@@ -89,7 +109,7 @@ This document tracks the **active milestone's in-depth, step-by-step execution p
     - `Page X of Y` indicator computed from `pagination().page` and `pagination().totalPages`.
     - `Next` button (disabled on last page).
 - **Acceptance Criteria:** Visitors can navigate between pages, fetching fresh sets of 10 products with loading states.
-- **Status:** Blocked by Task-2.3
+- **Status:** Ready for Dispatch
 
 #### `[Task-2.5]` Top Navbar & App Shell Layout
 - **Owner:** Worker Agent (Terminal 2)

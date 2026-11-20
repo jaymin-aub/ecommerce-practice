@@ -13,6 +13,10 @@ High-level roadmap structured into **vertical feature flows**. Each milestone de
   - How will path aliases (`@shared/*`) resolve in both Node.js (ESM) and Angular (Vite/esbuild)?
 - **Core Challenges:**
   - Guaranteeing zero `any` and strict type safety across network boundaries.
+- **Points to be Noted:**
+  - Public routes (`GET /api/products`, `GET /api/products/:id`) must never be gated behind `authMiddleware`—guest catalog access is a primary business invariant.
+  - Path alias `@shared/*` is configured via tsconfig path mapping for cross-project import consistency (`@shared`).
+  - Mongoose models use internal typing (`ProductModelType`, `UserModelType`) while API boundaries strictly use shared DTOs (`ProductDto`, `UserResponseDto`).
 - **Definition of Done:**
   - [x] Initial git baseline committed and pushed to `main`.
   - [x] MongoDB verified and seeded with initial products and users.
@@ -35,9 +39,17 @@ High-level roadmap structured into **vertical feature flows**. Each milestone de
   - What threshold determines "low stock" warning badges (e.g., $\le 3$ items)?
 - **Core Challenges:**
   - Preventing change detection loops or function re-execution in template bindings; strictly using `computed()` signals.
+- **Points to be Noted:**
+  - **Low Stock Threshold:** Set to $\le 5$ items for yellow warning badge ("Only X left!"), $> 5$ for green ("In Stock"), and $0$ for red ("Out of Stock").
+  - **Component Architecture:** Strict separation between Dumb/Presentational (`ProductCardComponent`, `PaginationComponent`, `SkeletonCardComponent`, `AlertComponent`) and Smart/Container (`CatalogComponent`).
+  - **Shared UI Primitives Strategy (JIT):**
+    - Established `ButtonComponent` in `frontend/src/app/shared/components/button/`.
+    - Building Flow 1 primitives now: `PaginationComponent`, `SkeletonCardComponent`, and `AlertComponent`.
+    - `BadgeComponent` extraction deferred/skipped because `ProductCardComponent` already handles inline status badges cleanly with zero bloat.
+  - **Reactive State via Signals:** `ProductService` uses private signals (`#products`, `#pagination`, `#loading`, `#error`) exposed as `.asReadonly()`. Avoid manual RxJS subscriptions in templates.
 - **Definition of Done:**
   - [x] Public `GET /api/products` verified with pagination metadata and `.lean()` queries.
-  - [ ] Standalone `ProductCardComponent` using `input.required<Product>()` and modern `@if` / `@for` with unique `track`.
+  - [x] Standalone `ProductCardComponent` using `input.required<ProductDto>()` and modern `@if` / `@for` with unique `track`.
   - [ ] Catalog grid with responsive layout, dynamic stock badges, and empty fallback state (`@empty`).
   - [ ] Unit tests for `ProductService` and `ProductCardComponent` passing in Vitest.
 - **Detailed Plan:** See [PROGRESS.md](./PROGRESS.md#milestone-2-flow-1--public-catalog-browsing--real-time-stock)
@@ -55,6 +67,12 @@ High-level roadmap structured into **vertical feature flows**. Each milestone de
   - How to intercept guest actions without losing the user's intent?
 - **Core Challenges:**
   - Proper form validation timing (displaying errors only when controls are `touched` or `dirty`) without template clutter.
+- **Points to be Noted:**
+  - **Shared UI Primitives to Build Here:**
+    - `FormFieldComponent` (`shared/components/form-field`): Standardized input wrapper with floating label, error messages, and touched/dirty state feedback for reactive forms.
+    - `ModalComponent` (`shared/components/modal`): Accessible dialog component for guest user interception when clicking "Add to Cart".
+  - **Form Architecture:** Strictly utilize `NonNullableFormBuilder` with validation feedback displayed conditionally on `control.touched || control.dirty`.
+  - **Token Handling:** Functional `HttpInterceptorFn` attaching bearer tokens; `GET /api/auth/me` to rehydrate state on reload without flashing login screen.
 - **Definition of Done:**
   - [ ] `GET /api/auth/me` implemented to validate JWT and restore active user session.
   - [ ] Reactive register and login forms with real-time validation and error handling.
@@ -76,6 +94,10 @@ High-level roadmap structured into **vertical feature flows**. Each milestone de
   - How should cart state synchronize reactively across the navbar badge, catalog cards, and drawer?
 - **Core Challenges:**
   - Guaranteeing atomicity: stock must NEVER drop below zero under concurrent requests.
+- **Points to be Noted:**
+  - **Atomic Concurrency Invariant:** Never use read-modify-save (`find` + `save`) for stock mutations. Always use atomic MongoDB operators (`$inc: { stock: -1 }`) with condition guards (`{ stock: { $gt: 0 } }`).
+  - **Stock Restoration:** Decrement stock atomically when added to cart; increment stock atomically when removed or cart abandoned.
+  - **Reactive Synchronization:** Real-time synchronization across catalog card stock badges, top navbar cart count badge, and slide-out cart drawer using Signals.
 - **Definition of Done:**
   - [ ] Cart data model and atomic service operations implemented on backend (`$inc: -1` and `$inc: +1`).
   - [ ] Cart endpoints operational: `GET /api/cart`, `POST /api/cart/items`, `PATCH /api/cart/items/:id`, `DELETE /api/cart/items/:id`.
@@ -97,6 +119,10 @@ High-level roadmap structured into **vertical feature flows**. Each milestone de
   - What performance gains are achieved by deferring off-screen components?
 - **Core Challenges:**
   - Writing reproducible adversarial concurrency tests verifying HTTP 400 response on stock exhaustion.
+- **Points to be Noted:**
+  - **Adversarial Edge Cases:** Concurrency scripts executing simultaneous cart additions on the last remaining inventory item to prove mathematical impossibility of negative stock.
+  - **Angular Optimizations:** Leverage `@defer` for non-critical/below-the-fold views and `ChangeDetectionStrategy.OnPush`.
+  - **Centralized Feedback:** Centralized toast notifications for user interactions and network failures.
 - **Definition of Done:**
   - [ ] Concurrency test suite proving negative stock is mathematically impossible.
   - [ ] Angular views optimized with `@defer` and OnPush strategy.

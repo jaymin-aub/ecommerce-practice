@@ -195,6 +195,44 @@ A structured ledger capturing every key architectural and implementation decisio
   - `frontend/src/app/app.config.ts#L7-L10` - `provideHttpClient()` root configuration.
 - **Git Commit:** `373ff6c`
 
+#### [2026-11-20] Frontend: Standalone Presentational ProductCardComponent
+- **Actor:** Worker AI & Human Router
+- **Context & What Was Achieved:**
+  - Built standalone presentational `ProductCardComponent` in `frontend/src/app/features/catalog/product-card/` with dedicated HTML template and Tailwind CSS v4 styling.
+  - Implemented Angular Signals for inputs and outputs (`input.required<ProductDto>()`, `output<number>()`).
+  - Added computed stock guard `isOutOfStock = computed(() => this.product().stock === 0)` and responsive badges for In Stock (> 5), Low Stock (1-5), and Out of Stock (0).
+  - Verified compilation (`npx tsc -p tsconfig.app.json --noEmit`: 0 errors), production build, and Vitest test suites.
+- **Decision:**
+  Enforce Dumb / Presentational component architecture: the card component possesses zero direct knowledge of HTTP services, routing, or global state; it only receives data via `input.required` and emits events via `output`.
+- **Rationale & Alternatives Considered:**
+  - *Why this choice:* Maximizes UI reusability, simplifies isolated unit testing in Vitest, and adheres to Angular best practices by keeping side effects inside smart/container components.
+  - *Rejected alternatives:* Injecting `ProductService` or `CartService` directly inside the card (creates tight coupling and makes the component hard to test in isolation).
+- **Code References:**
+  - `frontend/src/app/features/catalog/product-card/product-card.component.ts#L8-L22` - Standalone component, input/output signals, and computed stock guard.
+  - `frontend/src/app/features/catalog/product-card/product-card.component.html#L1-L64` - Card layout, `@if` / `@else` stock badges, and disabled button states.
+- **Git Commit:** Pending next commit.
+
+#### [2026-11-20] Frontend: Shared UI Primitives Library (Button, Pagination, Skeleton, Alert)
+- **Actor:** Worker AI & Human Router
+- **Context & What Was Achieved:**
+  - Established shared UI primitives kit in `frontend/src/app/shared/components/` with clean barrel export in `frontend/src/app/shared/index.ts`.
+  - Built `ButtonComponent` with multiple variants (`primary`, `outline`, etc.), sizes, animated SVG spinner for loading states, and guarded clicks.
+  - Built `PaginationComponent` integrating `ButtonComponent` and emitting `pageChange` from reactive pagination metadata.
+  - Built `SkeletonCardComponent` with Tailwind CSS `animate-pulse` to prevent layout shifts during catalog loading.
+  - Built `AlertComponent` for accessible error/warning feedback with optional retry triggers.
+- **Decision:**
+  Adopt a Just-in-Time (JIT) shared component strategy: implement only UI primitives with immediate consumers in Flow 1, while explicitly deferring form fields and modal dialogs to Milestone 3 (Flow 2) to eliminate speculative abstractions.
+- **Rationale & Alternatives Considered:**
+  - *Why this choice:* Keeps `CatalogComponent` declarative, highly readable, and testable by delegating presentation to isolated, dumb primitives. Avoids writing unused abstractions that may drift from actual future needs.
+  - *Rejected alternatives:* Inlining pagination buttons and loading skeletons directly inside `CatalogComponent` (creates template bloat and duplicate code across future features).
+- **Code References:**
+  - `frontend/src/app/shared/components/button/button.component.ts#L1-L45`
+  - `frontend/src/app/shared/components/pagination/pagination.component.ts#L1-L35`
+  - `frontend/src/app/shared/components/skeleton/skeleton-card.component.ts#L1-L15`
+  - `frontend/src/app/shared/components/alert/alert.component.ts#L1-L25`
+  - `frontend/src/app/shared/index.ts#L1-L4`
+- **Git Commit:** Pending next commit.
+
 ---
 
 ### Phase 3: Flow 2 — Authentication, Session Restore & Guest Interception
