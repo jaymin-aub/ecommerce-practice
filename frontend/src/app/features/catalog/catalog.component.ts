@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, OnInit } from '@angular/core';
+import { Router } from '@angular/router';
 import { ProductService } from '../../core/services/product.service';
+import { AuthService } from '../../core/services/auth.service';
 import { ProductCardComponent } from './product-card/product-card.component';
 import { AlertComponent, PaginationComponent, SkeletonCardComponent } from '../../shared';
 
@@ -12,6 +14,8 @@ import { AlertComponent, PaginationComponent, SkeletonCardComponent } from '../.
 })
 export class CatalogComponent implements OnInit {
   readonly productService = inject(ProductService);
+  readonly authService = inject(AuthService);
+  readonly router = inject(Router);
 
   readonly skeletons = [1, 2, 3, 4, 5, 6, 7, 8];
 
@@ -24,6 +28,10 @@ export class CatalogComponent implements OnInit {
   }
 
   onAddToCart(productId: number): void {
+    if (!this.authService.isLoggedIn()) {
+      void this.router.navigate(['/login']);
+      return;
+    }
     console.log('Added to cart:', productId);
   }
 }

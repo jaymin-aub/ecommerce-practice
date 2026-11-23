@@ -6,23 +6,30 @@ import {
   output,
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { AlertComponent, ButtonComponent, FormFieldComponent } from '../../../shared';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [ReactiveFormsModule, FormFieldComponent, ButtonComponent, AlertComponent],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    FormFieldComponent,
+    ButtonComponent,
+    AlertComponent,
+  ],
   templateUrl: './login.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LoginComponent {
   readonly fb = inject(FormBuilder);
   readonly authService = inject(AuthService);
+  readonly router = inject(Router);
   readonly cdr = inject(ChangeDetectorRef);
 
   readonly success = output<void>();
-  readonly switchToRegister = output<void>();
 
   readonly loginForm = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
@@ -73,10 +80,12 @@ export class LoginComponent {
 
     if (!this.authService.error()) {
       this.success.emit();
+      void this.router.navigate(['/']);
     }
   }
 
-  onSwitchToRegister(): void {
-    this.switchToRegister.emit();
+  navigateToRegister(event?: Event): void {
+    event?.preventDefault();
+    void this.router.navigate(['/register']);
   }
 }

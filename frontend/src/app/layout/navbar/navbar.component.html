@@ -3,7 +3,7 @@
 >
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
     <!-- Left: Store Logo & Brand Name -->
-    <div class="flex items-center gap-2.5 shrink-0">
+    <a routerLink="/" class="flex items-center gap-2.5 shrink-0 focus:outline-none">
       <div
         class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-sm shadow-indigo-200 dark:shadow-none"
       >
@@ -19,7 +19,7 @@
       <span class="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
         Shop<span class="text-indigo-600 dark:text-indigo-400">Flow</span>
       </span>
-    </div>
+    </a>
 
     <!-- Center: Search Input Bar -->
     <div class="flex-1 max-w-md hidden md:block">
@@ -70,11 +70,37 @@
 
       <div class="h-6 w-px bg-slate-200 dark:bg-slate-800 hidden sm:block"></div>
 
-      <!-- Auth Action Buttons -->
-      <div class="flex items-center gap-2">
-        <app-button variant="ghost" size="sm" ariaLabel="Sign in"> Sign In </app-button>
-        <app-button variant="primary" size="sm" ariaLabel="Register account"> Register </app-button>
-      </div>
+      <!-- Auth Action Buttons & User Session State -->
+      @if (authService.isLoggedIn()) {
+        <div class="flex items-center gap-3">
+          <span class="text-sm font-medium text-slate-700 dark:text-slate-300">
+            Hi, {{ authService.currentUser()?.firstName || authService.currentUser()?.username }}
+          </span>
+          <app-button
+            variant="outline"
+            size="sm"
+            ariaLabel="Sign out"
+            (clicked)="authService.logout()"
+          >
+            Sign Out
+          </app-button>
+        </div>
+      } @else {
+        <div class="flex items-center gap-2">
+          <a
+            routerLink="/login"
+            class="inline-flex items-center justify-center font-medium rounded-lg text-xs px-2.5 py-1.5 text-slate-600 hover:text-slate-900 hover:bg-slate-100 active:bg-slate-200 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800 transition-colors focus:outline-none focus:ring-2 focus:ring-slate-400 cursor-pointer"
+          >
+            Sign In
+          </a>
+          <a
+            routerLink="/register"
+            class="inline-flex items-center justify-center font-medium rounded-lg text-xs px-2.5 py-1.5 bg-indigo-600 text-white hover:bg-indigo-700 active:bg-indigo-800 shadow-sm shadow-indigo-600/20 transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
+          >
+            Register
+          </a>
+        </div>
+      }
     </div>
   </div>
 </header>

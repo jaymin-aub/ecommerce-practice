@@ -6,6 +6,7 @@ import {
   output,
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { AlertComponent, ButtonComponent, FormFieldComponent } from '../../../shared';
 
@@ -14,6 +15,7 @@ import { AlertComponent, ButtonComponent, FormFieldComponent } from '../../../sh
   standalone: true,
   imports: [
     ReactiveFormsModule,
+    RouterLink,
     FormFieldComponent,
     ButtonComponent,
     AlertComponent,
@@ -24,10 +26,10 @@ import { AlertComponent, ButtonComponent, FormFieldComponent } from '../../../sh
 export class RegisterComponent {
   readonly fb = inject(FormBuilder);
   readonly authService = inject(AuthService);
+  readonly router = inject(Router);
   readonly cdr = inject(ChangeDetectorRef);
 
   readonly success = output<void>();
-  readonly switchToLogin = output<void>();
 
   readonly registerForm = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
@@ -123,10 +125,12 @@ export class RegisterComponent {
 
     if (!this.authService.error()) {
       this.success.emit();
+      void this.router.navigate(['/']);
     }
   }
 
-  onSwitchToLogin(): void {
-    this.switchToLogin.emit();
+  navigateToLogin(event?: Event): void {
+    event?.preventDefault();
+    void this.router.navigate(['/login']);
   }
 }

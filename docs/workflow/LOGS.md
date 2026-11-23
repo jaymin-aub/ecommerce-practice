@@ -432,7 +432,34 @@ A structured ledger capturing every key architectural and implementation decisio
   - `frontend/src/app/features/auth/register/register.component.html#L1-L65` - Register template.
   - `frontend/src/app/features/auth/register/register.component.spec.ts#L1-L115` - Unit tests for registration form states.
   - `frontend/src/app/shared/components/alert/alert.component.ts#L3-L40` - Added `danger` variant to AlertComponent.
-- **Git Commit:** `f80123f`
+- **Git Commit:** `eff8b2d`
+
+#### [2026-11-23] Frontend: Route-Based Auth, App Initializer & High-Contrast Theming [Task-3.6]
+- **Actor:** Worker AI & Human Router
+- **Context & What Was Achieved:**
+  - Configured `provideAppInitializer(() => inject(AuthService).restoreSession())` in `app.config.ts` enabling zero-flash session restoration before initial DOM paint.
+  - Defined explicit Angular routes in `app.routes.ts` (`/` for `CatalogComponent`, `/login` for `LoginComponent`, `/register` for `RegisterComponent`, and wildcard redirect).
+  - Streamlined `app.html` to render standard `<app-navbar />`, `<router-outlet />`, and footer, decoupling the shell from modal state.
+  - Refactored `NavbarComponent` to reactively display active user greeting and Sign Out when authenticated, or route links to `/login` and `/register` when guest.
+  - Implemented guest interception in `CatalogComponent`: clicking "Add to Cart" as a guest redirects to `/login`.
+  - Refactored `LoginComponent` and `RegisterComponent` into full-page dedicated route views with responsive card layout, `OnPush` change detection, and cross-navigation.
+  - Resolved dark mode contrast bug: replaced invalid `dark:bg-slate-850` with standard `dark:bg-slate-800` and `dark:border-slate-700` in both auth forms and form-field primitives, eliminating invisible white-on-white text and restoring WCAG AA/AAA contrast.
+  - Added unit test suites for routing (`app.routes.spec.ts`) and navbar session states (`navbar.component.spec.ts`). All 59 frontend unit tests and 15 backend integration tests passing.
+- **Decision:**
+  Transition auth flow from in-dialog modal overlays to clean, dedicated route views (`/login`, `/register`) paired with route-based guest interception and `provideAppInitializer` session hydration.
+- **Rationale & Alternatives Considered:**
+  - *Why this choice:* Yields bookmarkable, deep-linkable auth routes, cleaner accessibility, eliminates modal backdrop z-index conflicts, and supports responsive layouts.
+  - *Rejected alternatives:* In-page modal overlays for all auth flows (rejected due to excessive layout nesting and brittle overlay state management).
+- **Code References:**
+  - `frontend/src/app/app.config.ts#L12-L18` - `provideAppInitializer` setup with `AuthService.restoreSession()`.
+  - `frontend/src/app/app.routes.ts#L6-L12` - Route definitions for catalog, login, and register.
+  - `frontend/src/app/app.html#L1-L9` - Clean root layout with `<router-outlet />`.
+  - `frontend/src/app/layout/navbar/navbar.component.html#L74-L103` - Reactive session header and navigation links.
+  - `frontend/src/app/features/catalog/catalog.component.ts#L40-L46` - Guest interception redirecting unauthenticated users to `/login`.
+  - `frontend/src/app/features/auth/login/login.component.html#L1-L89` - High-contrast responsive login card.
+  - `frontend/src/app/features/auth/register/register.component.html#L1-L142` - High-contrast responsive registration card.
+  - `frontend/src/app/shared/components/form-field/form-field.component.html#L1-L37` - Form field with elevated label contrast (`dark:text-slate-200`).
+- **Git Commit:** `dc9435c`
 
 ---
 

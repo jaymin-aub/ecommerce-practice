@@ -1,5 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal, WritableSignal } from '@angular/core';
+import { provideRouter, Router } from '@angular/router';
+import { provideLocationMocks } from '@angular/common/testing';
 import { RegisterComponent } from './register.component';
 import { AuthService } from '../../../core/services/auth.service';
 import type { UserResponseDto } from '@shared';
@@ -7,6 +9,7 @@ import type { UserResponseDto } from '@shared';
 describe('RegisterComponent', () => {
   let component: RegisterComponent;
   let fixture: ComponentFixture<RegisterComponent>;
+  let router: Router;
 
   let mockLoading: WritableSignal<boolean>;
   let mockError: WritableSignal<string | null>;
@@ -34,9 +37,14 @@ describe('RegisterComponent', () => {
 
     TestBed.configureTestingModule({
       imports: [RegisterComponent],
-      providers: [{ provide: AuthService, useValue: mockAuthService }],
+      providers: [
+        provideRouter([]),
+        provideLocationMocks(),
+        { provide: AuthService, useValue: mockAuthService },
+      ],
     });
 
+    router = TestBed.inject(Router);
     fixture = TestBed.createComponent(RegisterComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -70,11 +78,8 @@ describe('RegisterComponent', () => {
     expect(alerts.length).toBeGreaterThan(0);
   });
 
-  it('should call authService.signup and emit success on successful registration', async () => {
-    let successEmitted = false;
-    component.success.subscribe(() => {
-      successEmitted = true;
-    });
+  it('should call authService.signup with form values and navigate to "/" on successful registration', async () => {
+    const navigateSpy = vi.spyOn(router, 'navigate');
 
     const formData = {
       email: 'john@example.com',
@@ -91,14 +96,11 @@ describe('RegisterComponent', () => {
     await component.onSubmit();
 
     expect(mockAuthService.signup).toHaveBeenCalledWith(formData);
-    expect(successEmitted).toBe(true);
+    expect(navigateSpy).toHaveBeenCalledWith(['/']);
   });
 
-  it('should NOT emit success if authService signup returns an error', async () => {
-    let successEmitted = false;
-    component.success.subscribe(() => {
-      successEmitted = true;
-    });
+  it('should NOT navigate if authService signup returns an error', async () => {
+    const navigateSpy = vi.spyOn(router, 'navigate');
 
     component.registerForm.setValue({
       email: 'existing@example.com',
@@ -116,20 +118,18 @@ describe('RegisterComponent', () => {
     fixture.detectChanges();
 
     expect(mockAuthService.signup).toHaveBeenCalled();
-    expect(successEmitted).toBe(false);
+    expect(navigateSpy).not.toHaveBeenCalled();
     expect(fixture.nativeElement.textContent).toContain('Email already registered');
   });
 
-  it('should emit switchToLogin when sign in switch button is clicked', () => {
-    let switchEmitted = false;
-    component.switchToLogin.subscribe(() => {
-      switchEmitted = true;
-    });
+  it('should have a router link to "/login" that navigates on click', () => {
+    const navigateSpy = vi.spyOn(router, 'navigate');
+    const loginLink: HTMLAnchorElement | null = fixture.nativeElement.querySelector('a[routerLink="/login"]');
 
-    const switchBtn: HTMLButtonElement = fixture.nativeElement.querySelector('button[type="button"]');
-    expect(switchBtn).toBeTruthy();
-    switchBtn.click();
+    expect(loginLink).toBeTruthy();
+    expect(loginLink?.textContent).toContain('Sign in');
 
-    expect(switchEmitted).toBe(true);
+    loginLink?.click();
+    expect(navigateSpy).toHaveBeenCalledWith(['/login']);
   });
 });
