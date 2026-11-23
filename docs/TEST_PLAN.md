@@ -151,7 +151,7 @@ It consolidates invariants, per-feature edge cases, and shipping gates. It does 
 
 | Edge case | Expected | Type | Status |
 |---|---|---|---|
-| Validation errors show only when `touched \|\| dirty` | | F | 🚧 |
+| Validation errors show only when `touched \|\| dirty` | `FormFieldComponent` enforces `showError = error && isTouchedOrDirty` | F | ✅ (Primitive) / 🚧 (Forms) |
 | Empty fields / invalid email / mismatched confirm-password | Inline errors, submit blocked | F | 🚧 |
 | Double-submit while request in flight | Button disabled, one request | F | 🚧 |
 | Server `409`/`401` message surfaced to the user | | F | 🚧 |

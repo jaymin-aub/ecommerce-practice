@@ -385,7 +385,29 @@ A structured ledger capturing every key architectural and implementation decisio
 - **Code References:**
   - `frontend/src/app/core/services/auth.service.ts#L11-L120` - Signal declarations, login, signup, logout, and restoreSession methods.
   - `frontend/src/app/core/services/auth.service.spec.ts#L1-L235` - Unit tests verifying signal transitions, localStorage sync, and error handling.
-- **Git Commit:** `2ec63fb`
+- **Git Commit:** `1d5abd2`
+
+#### [2026-11-23] Shared UI Primitives: FormFieldComponent & ModalComponent [Task-3.4]
+- **Actor:** Worker AI & Human Router
+- **Context & What Was Achieved:**
+  - Implemented accessible standalone `FormFieldComponent` in `frontend/src/app/shared/components/form-field/` with `ChangeDetectionStrategy.OnPush`, input signals (`label`, `id`, `error`, `isTouchedOrDirty`, `required`), computed signal `showError`, `<ng-content />` projection, and accessible `role="alert"` validation feedback.
+  - Implemented accessible standalone `ModalComponent` in `frontend/src/app/shared/components/modal/` with `ChangeDetectionStrategy.OnPush`, signal inputs (`isOpen`, `title`), output `closed`, backdrop click dismissal, click propagation stoppage on the dialog container, and `@HostListener('window:keydown.escape')` listener.
+  - Re-exported both components from `frontend/src/app/shared/index.ts`.
+  - Authored unit test suites for both primitives (`form-field.component.spec.ts` with 6 tests, `modal.component.spec.ts` with 8 tests), reaching 39 passing frontend tests.
+- **Decision:**
+  Encapsulate form validation display logic and accessible modal overlay behavior in isolated, OnPush presentational components rather than duplicating validation markup and backdrop handling across individual feature screens.
+- **Rationale & Alternatives Considered:**
+  - *Why this choice:* Guarantees consistent validation error timing (`control.touched || control.dirty`), centralized accessibility attributes (`role="alert"`, `aria-modal="true"`, `aria-labelledby`), and seamless keyboard accessibility (`Escape` key dismiss).
+  - *Rejected alternatives:* Inline HTML validation messages in every form component; using heavy third-party dialog libraries.
+- **Code References:**
+  - `frontend/src/app/shared/components/form-field/form-field.component.ts#L1-L17` - Form field component definition and computed error visibility.
+  - `frontend/src/app/shared/components/form-field/form-field.component.html#L1-L37` - Form field template with label, projection, and alert block.
+  - `frontend/src/app/shared/components/form-field/form-field.component.spec.ts#L1-L74` - Unit tests for label association, required asterisk, and touched/dirty validation error visibility.
+  - `frontend/src/app/shared/components/modal/modal.component.ts#L1-L33` - Modal component definition, escape key listener, and backdrop click handler.
+  - `frontend/src/app/shared/components/modal/modal.component.html#L1-L46` - Modal template with backdrop, dialog card, header, and close button.
+  - `frontend/src/app/shared/components/modal/modal.component.spec.ts#L1-L118` - Unit tests for conditional rendering, backdrop dismiss, dialog click isolation, and Escape key events.
+  - `frontend/src/app/shared/index.ts#L5-L6` - Re-exports of `FormFieldComponent` and `ModalComponent`.
+- **Git Commit:** `0839e78`
 
 ---
 

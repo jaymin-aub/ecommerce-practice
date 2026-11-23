@@ -32,10 +32,10 @@ This document tracks the **active milestone's in-depth, step-by-step execution p
 3. Frontend AuthService with Signals & Session Restore [Task-3.3] (Completed)
    │
    ▼
-4. Shared UI Primitives: FormFieldComponent & ModalComponent [Task-3.4] (Ready for Dispatch)
+4. Shared UI Primitives: FormFieldComponent & ModalComponent [Task-3.4] (Completed)
    │
    ▼
-5. Reactive Auth Forms (Login & Register Components) [Task-3.5] (Blocked by Task-3.4)
+5. Reactive Auth Forms (Login & Register Components) [Task-3.5] (Ready for Dispatch)
    │
    ▼
 6. Guest Interception & Navbar Session State Assembly [Task-3.6] (Blocked by Task-3.5)
@@ -111,7 +111,7 @@ This document tracks the **active milestone's in-depth, step-by-step execution p
   - `ModalComponent`: Accessible dialog with semi-transparent backdrop, ESC key listener, backdrop click dismiss, and `<ng-content />` projection.
   - Export from `frontend/src/app/shared/index.ts`.
 - **Acceptance Criteria:** Reusable primitives unblocking auth forms and guest interception dialog.
-- **Status:** Ready for Dispatch
+- **Status:** Completed
 
 #### `[Task-3.5]` Frontend: Reactive Auth Forms (`LoginComponent` & `RegisterComponent`)
 - **Owner:** Worker Agent (Terminal 2)
@@ -129,7 +129,7 @@ This document tracks the **active milestone's in-depth, step-by-step execution p
   - Submits payload to `AuthService` and emits success event on completion.
   - Component tests asserting validation feedback timing and submission handling.
 - **Acceptance Criteria:** Clean, accessible reactive login and registration forms with real-time validation feedback.
-- **Status:** Blocked by Task-3.4
+- **Status:** Ready for Dispatch
 
 #### `[Task-3.6]` Frontend: Guest Interception & Navbar Session State Assembly
 - **Owner:** Worker Agent (Terminal 2)
