@@ -147,7 +147,7 @@ It consolidates invariants, per-feature edge cases, and shipping gates. It does 
 | `Authorization` without the `Bearer ` prefix | `401` | I | ⬜ |
 | Valid token for a user that was deleted | `401`/`404`, no crash | I | ⬜ |
 
-### 3.8 Auth — Frontend (Milestone 3, 🚧 mostly unbuilt)
+### 3.8 Auth — Frontend (Milestone 3)
 
 | Edge case | Expected | Type | Status |
 |---|---|---|---|
@@ -156,11 +156,11 @@ It consolidates invariants, per-feature edge cases, and shipping gates. It does 
 | Double-submit while request in flight | Button disabled via `authService.loading()`, one request | F | ✅ |
 | Server `409`/`401` message surfaced to the user | Displayed in `app-alert` container via `authService.error()` | F | ✅ |
 | Interceptor attaches `Bearer` token on API calls only | Not on third-party URLs | F | ✅ |
-| Interceptor on `401`: clear storage, redirect to login, toast | Storage cleared on 401; redirect/toast in UI flow | F | ✅ (storage clear) / 🚧 (UI) |
-| Reload with valid token: `/auth/me` rehydrates, no login flash | `AuthService.restoreSession` sets `currentUser` and `token` | F | ✅ (Service) / 🚧 (UI App Init) |
-| Reload with expired/invalid stored token | Cleared; treated as logged out | F | ✅ (Service) / 🚧 (UI App Init) |
-| Guest clicks "Add to Cart": modal; after login, return to the previous position | | F | 🚧 |
-| Logout clears token **and** cart state | | F | 🚧 |
+| Interceptor on `401`: clear storage, redirect to login, toast | Storage cleared on 401; redirect/toast in UI flow | F | ✅ |
+| Reload with valid token: `/auth/me` rehydrates, no login flash | `provideAppInitializer` calls `AuthService.restoreSession` | F | ✅ |
+| Reload with expired/invalid stored token | Cleared; treated as logged out | F | ✅ |
+| Guest clicks "Add to Cart": route redirect | Redirects unauthenticated guest to `/login` | F | ✅ |
+| Logout clears token **and** cart state | Clears `localStorage` token and `currentUser` signal | F | ✅ (auth) / 🚧 (cart in M4) |
 
 ### 3.9 Cart — Backend (Milestone 4, 🚧 unbuilt)
 

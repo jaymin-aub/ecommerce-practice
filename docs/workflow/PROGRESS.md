@@ -41,7 +41,7 @@ This document tracks the **active milestone's in-depth, step-by-step execution p
 6. Guest Interception & Navbar Session State Assembly [Task-3.6] (Completed)
    │
    ▼
-7. Full-Stack Automated Test Suite & Audit Gate [Task-3.7] (In Progress)
+7. Full-Stack Automated Test Suite & Audit Gate [Task-3.7] (Completed)
 ```
 
 ---
@@ -164,7 +164,7 @@ This document tracks the **active milestone's in-depth, step-by-step execution p
     - Log out $\rightarrow$ navbar reverts to guest state.
     - Click "Add to Cart" as guest $\rightarrow$ redirected to `/login` $\rightarrow$ login $\rightarrow$ authenticated.
 - **Acceptance Criteria:** Zero compile errors, zero test failures, zero data leaks, and complete end-to-end user story verified.
-- **Status:** In Progress
+- **Status:** Completed
 
 ---
 
@@ -183,3 +183,4 @@ This document tracks the **active milestone's in-depth, step-by-step execution p
 ## Completed Milestones
 - [x] **Milestone 1:** Spec Foundation, API Contracts & Shared DTOs (Completed & Verified)
 - [x] **Milestone 2:** Flow 1 — Public Catalog Browsing & Real-Time Stock (Completed & Verified)
+- [x] **Milestone 3:** Flow 2 — Authentication, Session Restore & Route-Based Guest Interception (Completed & Verified)
