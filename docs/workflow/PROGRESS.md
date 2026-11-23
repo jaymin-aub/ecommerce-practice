@@ -26,10 +26,10 @@ This document tracks the **active milestone's in-depth, step-by-step execution p
 1. Backend Session Recovery Endpoint (`GET /api/auth/me`) [Task-3.1] (Completed)
    │
    ▼
-2. Frontend Functional Auth Interceptor & Storage [Task-3.2] (Ready for Dispatch)
+2. Frontend Functional Auth Interceptor & Storage [Task-3.2] (Completed)
    │
    ▼
-3. Frontend AuthService with Signals & Session Restore [Task-3.3] (Blocked by Task-3.2)
+3. Frontend AuthService with Signals & Session Restore [Task-3.3] (Ready for Dispatch)
    │
    ▼
 4. Shared UI Primitives: FormFieldComponent & ModalComponent [Task-3.4] (Blocked by Task-3.3)
@@ -81,7 +81,7 @@ This document tracks the **active milestone's in-depth, step-by-step execution p
   - Register `provideHttpClient(withInterceptors([authInterceptor]))` in `app.config.ts`.
   - Unit tests asserting header injection and 401 cleanup.
 - **Acceptance Criteria:** Every outgoing request to backend automatically carries Bearer token; 401 errors trigger cleanup.
-- **Status:** Ready for Dispatch
+- **Status:** Completed
 
 #### `[Task-3.3]` Frontend: `AuthService` with Signals & Session Restore
 - **Owner:** Worker Agent (Terminal 2)
@@ -98,7 +98,7 @@ This document tracks the **active milestone's in-depth, step-by-step execution p
     - `restoreSession(): Promise<void>` (calls `GET /api/auth/me` on startup if token exists in `localStorage`).
   - Unit tests using `HttpTestingController` verifying login, signup, logout, and session restoration.
 - **Acceptance Criteria:** Centralized reactive auth state managing user session with zero manual RxJS subscriptions in components.
-- **Status:** Blocked by Task-3.2
+- **Status:** Ready for Dispatch
 
 #### `[Task-3.4]` Shared UI Primitives: `FormFieldComponent` & `ModalComponent`
 - **Owner:** Worker Agent (Terminal 2)

@@ -155,8 +155,8 @@ It consolidates invariants, per-feature edge cases, and shipping gates. It does 
 | Empty fields / invalid email / mismatched confirm-password | Inline errors, submit blocked | F | 🚧 |
 | Double-submit while request in flight | Button disabled, one request | F | 🚧 |
 | Server `409`/`401` message surfaced to the user | | F | 🚧 |
-| Interceptor attaches `Bearer` token on API calls only | Not on third-party URLs | F | 🚧 |
-| Interceptor on `401`: clear storage, redirect to login, toast | | F | 🚧 |
+| Interceptor attaches `Bearer` token on API calls only | Not on third-party URLs | F | ✅ |
+| Interceptor on `401`: clear storage, redirect to login, toast | Storage cleared on 401; redirect/toast in UI flow | F | ✅ (storage clear) / 🚧 (UI) |
 | Reload with valid token: `/auth/me` rehydrates, no login flash | | F | 🚧 |
 | Reload with expired/invalid stored token | Cleared; treated as logged out | F | 🚧 |
 | Guest clicks "Add to Cart": modal; after login, return to the previous position | | F | 🚧 |

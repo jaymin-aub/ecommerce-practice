@@ -322,7 +322,7 @@ A structured ledger capturing every key architectural and implementation decisio
   Use `HttpTestingController` to isolate frontend service tests from real network calls while verifying asynchronous reactive signal state transitions.
 - **Code References:**
   - `frontend/src/app/core/services/product.service.spec.ts#L1-L101`
-- **Git Commit:** `e0d832b`
+- **Git Commit:** `4cdffad`
 
 ---
 
@@ -346,7 +346,27 @@ A structured ledger capturing every key architectural and implementation decisio
   - `backend/src/controllers/auth.controller.ts#L51-L69` - `getMe` controller handler validating `res.locals.user`.
   - `backend/src/routes/auth.routes.ts#L9` - `GET /me` route registration with `authMiddleware`.
   - `backend/src/tests/auth.routes.test.ts#L1-L69` - Automated integration test suite covering 200, 401, and password leakage prevention.
-- **Git Commit:** `e0d832b`
+- **Git Commit:** `f8e851d`
+
+#### [2026-11-23] Frontend: Functional Auth HTTP Interceptor & Storage [Task-3.2]
+- **Actor:** Worker AI & Human Router
+- **Context & What Was Achieved:**
+  - Implemented functional `authInterceptor: HttpInterceptorFn` in `frontend/src/app/core/interceptors/auth.interceptor.ts`.
+  - Configured automatic injection of `Authorization: Bearer <token>` for all requests matching `API_BASE_URL` or relative `/api/`.
+  - Added strict credential domain isolation: non-API external URLs never receive the Bearer token.
+  - Implemented 401 error interceptor clearing stored token in `localStorage` on session expiration.
+  - Registered `withInterceptors([authInterceptor])` in `frontend/src/app/app.config.ts`.
+  - Authored unit test suite in `frontend/src/app/core/interceptors/auth.interceptor.spec.ts` (4/4 passed).
+- **Decision:**
+  Adopt modern Angular functional `HttpInterceptorFn` over legacy class-based `HttpInterceptor`, combining centralized credential attachment with automatic 401 token cleanup.
+- **Rationale & Alternatives Considered:**
+  - *Why this choice:* Eliminates repetitive manual token passing across services; functional interceptors tree-shake better and align with Angular standards; ensures immediate client-side token invalidation when the backend rejects expired or revoked JWTs.
+  - *Rejected alternatives:* Class-based interceptor with `HTTP_INTERCEPTORS` multi-provider; manually adding headers in every service HTTP request.
+- **Code References:**
+  - `frontend/src/app/core/interceptors/auth.interceptor.ts#L11-L47` - Interceptor logic with target filtering and 401 cleanup.
+  - `frontend/src/app/core/interceptors/auth.interceptor.spec.ts#L1-L82` - Unit tests for header injection, external URL isolation, and 401 response handling.
+  - `frontend/src/app/app.config.ts#L11` - `withInterceptors([authInterceptor])` registration.
+- **Git Commit:** `12ab3c7`
 
 ---
 
