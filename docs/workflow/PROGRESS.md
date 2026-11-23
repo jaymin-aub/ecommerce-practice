@@ -29,10 +29,10 @@ This document tracks the **active milestone's in-depth, step-by-step execution p
 2. Frontend Functional Auth Interceptor & Storage [Task-3.2] (Completed)
    │
    ▼
-3. Frontend AuthService with Signals & Session Restore [Task-3.3] (Ready for Dispatch)
+3. Frontend AuthService with Signals & Session Restore [Task-3.3] (Completed)
    │
    ▼
-4. Shared UI Primitives: FormFieldComponent & ModalComponent [Task-3.4] (Blocked by Task-3.3)
+4. Shared UI Primitives: FormFieldComponent & ModalComponent [Task-3.4] (Ready for Dispatch)
    │
    ▼
 5. Reactive Auth Forms (Login & Register Components) [Task-3.5] (Blocked by Task-3.4)
@@ -98,7 +98,7 @@ This document tracks the **active milestone's in-depth, step-by-step execution p
     - `restoreSession(): Promise<void>` (calls `GET /api/auth/me` on startup if token exists in `localStorage`).
   - Unit tests using `HttpTestingController` verifying login, signup, logout, and session restoration.
 - **Acceptance Criteria:** Centralized reactive auth state managing user session with zero manual RxJS subscriptions in components.
-- **Status:** Ready for Dispatch
+- **Status:** Completed
 
 #### `[Task-3.4]` Shared UI Primitives: `FormFieldComponent` & `ModalComponent`
 - **Owner:** Worker Agent (Terminal 2)
@@ -111,7 +111,7 @@ This document tracks the **active milestone's in-depth, step-by-step execution p
   - `ModalComponent`: Accessible dialog with semi-transparent backdrop, ESC key listener, backdrop click dismiss, and `<ng-content />` projection.
   - Export from `frontend/src/app/shared/index.ts`.
 - **Acceptance Criteria:** Reusable primitives unblocking auth forms and guest interception dialog.
-- **Status:** Blocked by Task-3.3
+- **Status:** Ready for Dispatch
 
 #### `[Task-3.5]` Frontend: Reactive Auth Forms (`LoginComponent` & `RegisterComponent`)
 - **Owner:** Worker Agent (Terminal 2)

@@ -366,7 +366,26 @@ A structured ledger capturing every key architectural and implementation decisio
   - `frontend/src/app/core/interceptors/auth.interceptor.ts#L11-L47` - Interceptor logic with target filtering and 401 cleanup.
   - `frontend/src/app/core/interceptors/auth.interceptor.spec.ts#L1-L82` - Unit tests for header injection, external URL isolation, and 401 response handling.
   - `frontend/src/app/app.config.ts#L11` - `withInterceptors([authInterceptor])` registration.
-- **Git Commit:** `12ab3c7`
+- **Git Commit:** `1aca66b`
+
+#### [2026-11-23] Frontend: AuthService with Signals & Session Restore [Task-3.3]
+- **Actor:** Worker AI & Human Router
+- **Context & What Was Achieved:**
+  - Implemented `AuthService` in `frontend/src/app/core/services/auth.service.ts` encapsulating auth state in private signals (`#currentUser`, `#token`, `#loading`, `#error`).
+  - Exposed immutable public views via `.asReadonly()` and computed `isLoggedIn = computed<boolean>(() => !!this.#currentUser())`.
+  - Implemented `login(credentials)` and `signup(payload)` integrating with backend endpoints using `firstValueFrom` and persisting JWTs to `localStorage`.
+  - Implemented `logout()` resetting signals and purging `localStorage`.
+  - Implemented `restoreSession()` verifying active sessions on reload via `GET /api/auth/me` with non-blocking bypass when `localStorage` has no token, and gracefully clearing invalid tokens on 401 without unhandled promise crashes.
+  - Authored comprehensive unit test suite in `frontend/src/app/core/services/auth.service.spec.ts` (9/9 tests passed).
+- **Decision:**
+  Adopt signal-driven architecture with private `#state` signals and `.asReadonly()` accessors, isolating state mutations inside `AuthService` methods and deriving login status reactively.
+- **Rationale & Alternatives Considered:**
+  - *Why this choice:* Eliminates manual RxJS subscription management and memory leaks in UI components; reactive signals integrate seamlessly with Angular change detection; `restoreSession()` prevents login flash on page reload.
+  - *Rejected alternatives:* Legacy `BehaviorSubject` with manual `subscribe()`/`unsubscribe()`; storing auth state in component-level properties.
+- **Code References:**
+  - `frontend/src/app/core/services/auth.service.ts#L11-L120` - Signal declarations, login, signup, logout, and restoreSession methods.
+  - `frontend/src/app/core/services/auth.service.spec.ts#L1-L235` - Unit tests verifying signal transitions, localStorage sync, and error handling.
+- **Git Commit:** `2ec63fb`
 
 ---
 

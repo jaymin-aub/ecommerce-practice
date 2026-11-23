@@ -84,7 +84,7 @@ High-level roadmap structured into **vertical feature flows**. Each milestone de
   - [x] `GET /api/auth/me` implemented to validate JWT and restore active user session.
   - [ ] Reactive register and login forms with real-time validation and error handling.
   - [x] Functional `HttpInterceptorFn` attaching bearer tokens to outgoing API requests.
-  - [ ] `AuthService` exposing readonly state signals (`currentUser`, `isLoggedIn`).
+  - [x] `AuthService` exposing readonly state signals (`currentUser`, `isLoggedIn`).
   - [ ] Guest interception prompt triggered when unauthenticated users attempt restricted actions.
   - [x] **Security Data Leak Guard:** Automated test asserting `password` and credential hashes are strictly `undefined` on all returned user payloads.
   - [ ] **Negative Auth Tests:** Automated tests asserting HTTP `401` on expired/malformed tokens and HTTP `400` on duplicate registrations.
