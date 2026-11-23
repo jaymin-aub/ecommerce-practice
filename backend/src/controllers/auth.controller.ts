@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import { authService } from "../services/auth.service.ts";
-import { BadRequestError } from "../utils/errors.ts";
+import { BadRequestError, UnauthorizedError } from "../utils/errors.ts";
 
 // POST /auth/signup
 export const signUp = async (
@@ -45,5 +45,25 @@ export const login = async (
     message: "Login Successful",
     token,
     data: user,
+  });
+};
+
+// GET /auth/me
+export const getMe = async (
+  req: Request,
+  res: Response,
+): Promise<Response> => {
+  const user = res.locals.user as { id: number };
+
+  if (!user || typeof user.id !== "number") {
+    throw new UnauthorizedError("Invalid or missing user context");
+  }
+
+  const userData = await authService.getMe(user.id);
+
+  return res.status(200).json({
+    success: true,
+    message: "Session verified successfully",
+    data: userData,
   });
 };

@@ -9,7 +9,7 @@ import type {
 } from "@shared";
 import User from "../models/user.model.ts";
 import type { UserModelType } from "../types/user.type.ts";
-import { BadRequestError, UnauthorizedError } from "../utils/errors.ts";
+import { BadRequestError, NotFoundError, UnauthorizedError } from "../utils/errors.ts";
 
 export class AuthService {
   private readonly saltRounds = 10;
@@ -125,6 +125,20 @@ export class AuthService {
       token,
       user: this.sanitizeUser(user),
     };
+  }
+
+  async getMe(userId: number): Promise<UserResponseDto> {
+    const user = await User.findOne({
+      id: userId,
+      isDeleted: false,
+    }).lean<UserModelType>();
+
+    if (!user) {
+      throw new NotFoundError("User not found");
+    }
+
+    const { password, ...sanitized } = user;
+    return sanitized as unknown as UserResponseDto;
   }
 }
 

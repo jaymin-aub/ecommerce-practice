@@ -81,12 +81,12 @@ High-level roadmap structured into **vertical feature flows**. Each milestone de
   - **Form Architecture:** Strictly utilize `NonNullableFormBuilder` with validation feedback displayed conditionally on `control.touched || control.dirty`.
   - **Token Handling:** Functional `HttpInterceptorFn` attaching bearer tokens; `GET /api/auth/me` to rehydrate state on reload without flashing login screen.
 - **Definition of Done:**
-  - [ ] `GET /api/auth/me` implemented to validate JWT and restore active user session.
+  - [x] `GET /api/auth/me` implemented to validate JWT and restore active user session.
   - [ ] Reactive register and login forms with real-time validation and error handling.
   - [ ] Functional `HttpInterceptorFn` attaching bearer tokens to outgoing API requests.
   - [ ] `AuthService` exposing readonly state signals (`currentUser`, `isLoggedIn`).
   - [ ] Guest interception prompt triggered when unauthenticated users attempt restricted actions.
-  - [ ] **Security Data Leak Guard:** Automated test asserting `password` and credential hashes are strictly `undefined` on all returned user payloads.
+  - [x] **Security Data Leak Guard:** Automated test asserting `password` and credential hashes are strictly `undefined` on all returned user payloads.
   - [ ] **Negative Auth Tests:** Automated tests asserting HTTP `401` on expired/malformed tokens and HTTP `400` on duplicate registrations.
   - [ ] **Form State Tests:** Angular component tests verifying validation feedback displays only when controls are `touched` or `dirty`.
 - **Detailed Plan:** See [PROGRESS.md](./PROGRESS.md#milestone-3-flow-2--authentication-session-restore--guest-interception)

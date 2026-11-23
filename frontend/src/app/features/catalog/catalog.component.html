@@ -32,16 +32,27 @@
     <!-- Products Grid & Empty State -->
     <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
       @for (item of productService.products(); track item.id) {
-        <app-product-card
-          [product]="item"
-          (addToCart)="onAddToCart($event)"
-        />
+        <app-product-card [product]="item" (addToCart)="onAddToCart($event)" />
       } @empty {
-        <div class="col-span-full py-16 px-4 text-center bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700">
-          <svg class="mx-auto h-12 w-12 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
+        <div
+          class="col-span-full py-16 px-4 text-center bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700"
+        >
+          <svg
+            class="mx-auto h-12 w-12 text-slate-400"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"
+            />
           </svg>
-          <h3 class="mt-4 text-base font-semibold text-slate-900 dark:text-white">No products found</h3>
+          <h3 class="mt-4 text-base font-semibold text-slate-900 dark:text-white">
+            No products found
+          </h3>
           <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
             There are currently no products available to display.
           </p>
@@ -52,10 +63,7 @@
     <!-- Bottom Pagination -->
     @if (productService.pagination(); as meta) {
       <div class="mt-8 border-t border-slate-200 dark:border-slate-700/60 pt-4">
-        <app-pagination
-          [pagination]="meta"
-          (pageChange)="onPageChange($event)"
-        />
+        <app-pagination [pagination]="meta" (pageChange)="onPageChange($event)" />
       </div>
     }
   }

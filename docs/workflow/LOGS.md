@@ -322,12 +322,31 @@ A structured ledger capturing every key architectural and implementation decisio
   Use `HttpTestingController` to isolate frontend service tests from real network calls while verifying asynchronous reactive signal state transitions.
 - **Code References:**
   - `frontend/src/app/core/services/product.service.spec.ts#L1-L101`
-- **Git Commit:** Pending next commit.
+- **Git Commit:** `e0d832b`
 
 ---
 
 ### Phase 3: Flow 2 — Authentication, Session Restore & Guest Interception
-*(Fill upon executing Milestone 3 tasks)*
+
+#### [2026-11-23] Backend: Session Verification Endpoint (GET /api/auth/me) [Task-3.1]
+- **Actor:** Worker AI & Human Router
+- **Context & What Was Achieved:**
+  - Implemented `getMe(userId: number)` in `backend/src/services/auth.service.ts` using `.lean<UserModelType>()` to fetch user data and strictly strip `password`.
+  - Implemented `getMe` controller in `backend/src/controllers/auth.controller.ts` validating user context from `res.locals.user` attached by `authMiddleware`.
+  - Mounted route `GET /api/auth/me` protected by `authMiddleware` in `backend/src/routes/auth.routes.ts`.
+  - Authored Supertest integration test suite in `backend/src/tests/auth.routes.test.ts` verifying valid Bearer token returns 200, excludes password (`undefined`), and rejects missing or malformed tokens with 401.
+  - Verified with 15 passing backend automated tests and zero TypeScript compiler errors.
+- **Decision:**
+  Use `authMiddleware` to decode JWT token, store user context in `res.locals.user`, and query the user record via `authService.getMe()` with `.lean()` to ensure lean reads and zero password leakage (G4 invariant).
+- **Rationale & Alternatives Considered:**
+  - *Why this choice:* Follows 4-layer architecture (Route -> Controller -> Service -> Model). Guarantees database state is validated (user exists and `isDeleted: false`) rather than trusting stale JWT payload alone.
+  - *Rejected alternatives:* Returning the raw JWT decoded token payload without database validation; executing queries directly inside controller methods.
+- **Code References:**
+  - `backend/src/services/auth.service.ts#L130-L142` - `getMe(userId)` query with `.lean()` and password omission.
+  - `backend/src/controllers/auth.controller.ts#L51-L69` - `getMe` controller handler validating `res.locals.user`.
+  - `backend/src/routes/auth.routes.ts#L9` - `GET /me` route registration with `authMiddleware`.
+  - `backend/src/tests/auth.routes.test.ts#L1-L69` - Automated integration test suite covering 200, 401, and password leakage prevention.
+- **Git Commit:** `e0d832b`
 
 ---
 
