@@ -151,10 +151,10 @@ It consolidates invariants, per-feature edge cases, and shipping gates. It does 
 
 | Edge case | Expected | Type | Status |
 |---|---|---|---|
-| Validation errors show only when `touched \|\| dirty` | `FormFieldComponent` enforces `showError = error && isTouchedOrDirty` | F | ✅ (Primitive) / 🚧 (Forms) |
-| Empty fields / invalid email / mismatched confirm-password | Inline errors, submit blocked | F | 🚧 |
-| Double-submit while request in flight | Button disabled, one request | F | 🚧 |
-| Server `409`/`401` message surfaced to the user | | F | 🚧 |
+| Validation errors show only when `touched \|\| dirty` | `FormFieldComponent` + `login`/`register` components | F | ✅ |
+| Empty fields / invalid email / mismatched confirm-password | Inline errors, submit blocked | F | ✅ |
+| Double-submit while request in flight | Button disabled via `authService.loading()`, one request | F | ✅ |
+| Server `409`/`401` message surfaced to the user | Displayed in `app-alert` container via `authService.error()` | F | ✅ |
 | Interceptor attaches `Bearer` token on API calls only | Not on third-party URLs | F | ✅ |
 | Interceptor on `401`: clear storage, redirect to login, toast | Storage cleared on 401; redirect/toast in UI flow | F | ✅ (storage clear) / 🚧 (UI) |
 | Reload with valid token: `/auth/me` rehydrates, no login flash | `AuthService.restoreSession` sets `currentUser` and `token` | F | ✅ (Service) / 🚧 (UI App Init) |

@@ -409,6 +409,31 @@ A structured ledger capturing every key architectural and implementation decisio
   - `frontend/src/app/shared/index.ts#L5-L6` - Re-exports of `FormFieldComponent` and `ModalComponent`.
 - **Git Commit:** `0839e78`
 
+#### [2026-11-23] Frontend: Reactive Auth Forms (LoginComponent & RegisterComponent) [Task-3.5]
+- **Actor:** Worker AI & Human Router
+- **Context & What Was Achieved:**
+  - Implemented `LoginComponent` in `frontend/src/app/features/auth/login/` utilizing `NonNullableFormBuilder` with `email` and `password` validations.
+  - Implemented `RegisterComponent` in `frontend/src/app/features/auth/register/` with `email`, `username`, `password`, `firstName`, and `lastName` validations.
+  - Integrated `FormFieldComponent`, `ButtonComponent`, and `AlertComponent` into form templates.
+  - Enforced double-submit protection by binding button loading/disabled states to `authService.loading()`.
+  - Added backend error surfacing via `authService.error()` rendered in `app-alert` with `danger` variant.
+  - Implemented event switching outputs (`switchToRegister`, `switchToLogin`) to allow seamless modal toggling.
+  - Authored comprehensive unit test suites: 7 tests for `login.component.spec.ts` and 5 tests for `register.component.spec.ts` (all 12 passing). Total frontend suite reached 51 green tests.
+- **Decision:**
+  Use strict `NonNullableFormBuilder` for type-safe form value extraction (`form.getRawValue()`) matching `@shared` DTOs (`LoginDto`, `SignupDto`), deferring error visibility until `touched || dirty`.
+- **Rationale & Alternatives Considered:**
+  - *Why this choice:* Eliminates runtime nullability ambiguities in reactive forms; avoids premature error alerts on initial render; guarantees clean UI integration with shared auth state.
+  - *Rejected alternatives:* Template-driven forms (`[(ngModel)]`); traditional nullable `FormBuilder`.
+- **Code References:**
+  - `frontend/src/app/features/auth/login/login.component.ts#L1-L60` - LoginComponent definition and submit handler.
+  - `frontend/src/app/features/auth/login/login.component.html#L1-L45` - Login template with form fields and alert.
+  - `frontend/src/app/features/auth/login/login.component.spec.ts#L1-L125` - Unit tests for validation, submit guards, and authService integration.
+  - `frontend/src/app/features/auth/register/register.component.ts#L1-L75` - RegisterComponent definition and validation setup.
+  - `frontend/src/app/features/auth/register/register.component.html#L1-L65` - Register template.
+  - `frontend/src/app/features/auth/register/register.component.spec.ts#L1-L115` - Unit tests for registration form states.
+  - `frontend/src/app/shared/components/alert/alert.component.ts#L3-L40` - Added `danger` variant to AlertComponent.
+- **Git Commit:** `f80123f`
+
 ---
 
 ### Phase 4: Flow 3 & 4 — Shopping Cart & Atomic Inventory Sync

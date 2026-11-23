@@ -35,10 +35,10 @@ This document tracks the **active milestone's in-depth, step-by-step execution p
 4. Shared UI Primitives: FormFieldComponent & ModalComponent [Task-3.4] (Completed)
    │
    ▼
-5. Reactive Auth Forms (Login & Register Components) [Task-3.5] (Ready for Dispatch)
+5. Reactive Auth Forms (Login & Register Components) [Task-3.5] (Completed)
    │
    ▼
-6. Guest Interception & Navbar Session State Assembly [Task-3.6] (Blocked by Task-3.5)
+6. Guest Interception & Navbar Session State Assembly [Task-3.6] (Ready for Dispatch)
    │
    ▼
 7. Full-Stack Automated Test Suite & Audit Gate [Task-3.7] (Blocked by Task-3.6)
@@ -129,25 +129,27 @@ This document tracks the **active milestone's in-depth, step-by-step execution p
   - Submits payload to `AuthService` and emits success event on completion.
   - Component tests asserting validation feedback timing and submission handling.
 - **Acceptance Criteria:** Clean, accessible reactive login and registration forms with real-time validation feedback.
-- **Status:** Ready for Dispatch
+- **Status:** Completed
 
-#### `[Task-3.6]` Frontend: Guest Interception & Navbar Session State Assembly
+#### `[Task-3.6]` Frontend: Guest Interception, App Initializer & Navbar Session State Assembly
 - **Owner:** Worker Agent (Terminal 2)
 - **Target Files:**
+  - `frontend/src/app/app.config.ts`
   - `frontend/src/app/layout/navbar/navbar.component.ts` & `navbar.component.html`
   - `frontend/src/app/features/catalog/catalog.component.ts`
   - `frontend/src/app/app.ts` & `frontend/src/app/app.html`
 - **Scope:**
+  - **App Initializer (Session Restore):**
+    - Configure `provideAppInitializer(() => inject(AuthService).restoreSession())` in `app.config.ts` so browser refresh restores session before initial render (zero login flash).
   - Update `NavbarComponent`:
     - Reads `authService.isLoggedIn()`.
     - If logged in: displays user's first name, avatar placeholder, and "Log Out" button.
     - If guest: displays "Sign In" and "Register" buttons that trigger auth modal.
-  - App initialization: call `authService.restoreSession()` in `App.ngOnInit()` so refreshing browser restores user state instantly.
   - Guest Interception:
     - In `CatalogComponent`, when unauthenticated user clicks "Add to Cart", intercept and open Auth Modal: *"Please log in or register to add items to your cart"*.
     - Store the pending product ID so it can be added once authenticated.
 - **Acceptance Criteria:** Full end-to-end guest interception and session restore working seamlessly in the browser.
-- **Status:** Blocked by Task-3.5
+- **Status:** Ready for Dispatch
 
 #### `[Task-3.7]` Full-Stack Verification & Audit Gate
 - **Owner:** Human Router & Worker Agent (Terminal 2)
