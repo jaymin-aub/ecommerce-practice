@@ -8,6 +8,7 @@ export interface ProductDto {
   readonly description: string;
   readonly price: number;
   readonly discountPercentage?: number;
+  readonly taxPercentage?: number;
   readonly rating: number;
   readonly stock: number;
   readonly brand: string;

@@ -9,174 +9,216 @@ This document tracks the **active milestone's in-depth, step-by-step execution p
 
 ---
 
-## Active Milestone: Milestone 3 — Flow 2: Authentication, Session Restore & Guest Interception
+## Active Milestone: Milestone 4 — Flow 3 & 4: Shopping Cart & Atomic Inventory Sync
 
 ### 1. Human Gatekeeping & Architectural Decisions
-- [x] Milestone 2 verified and completed (22 automated tests passing, catalog browsing & pagination verified).
-- [x] **Token Strategy:** JWT stored in `localStorage` with in-memory reactive Signal representation in `AuthService`.
-- [x] **Session Hydration:** `GET /api/auth/me` called on application boot (`App` initialization) to validate token and restore `currentUser` signal without login screen flash.
-- [x] **Network Security:** Functional `HttpInterceptorFn` attaching `Authorization: Bearer <token>` to outgoing `/api/` calls and intercepting HTTP 401s.
-- [x] **Forms Standard:** Strictly use `NonNullableFormBuilder` with validation feedback displayed conditionally on `control.touched || control.dirty` (per `MODERN_PRACTICES.md`).
-- [x] **Guest Interception UX:** Accessible modal dialog intercepting unauthenticated users when clicking "Add to Cart", preserving intent upon successful login.
+- [x] Milestone 3 verified and completed (74 automated tests passing, route-based auth, session restore, zero-flash app initializer).
+- [ ] **Atomic Concurrency Invariant (Non-Negotiable):** Never use read-modify-save (`find` + `save`) for inventory mutations. Always use atomic MongoDB operators (`Product.findOneAndUpdate({ id: productId, stock: { $gte: quantity } }, { $inc: { stock: -quantity } })`).
+- [ ] **Cart Data Model:** Dedicated `Cart` collection mapping `userId: number` (unique) to an array of items (`productId`, `title`, `price`, `thumbnail`, `quantity`, `itemTotal`) with totals (`totalQuantity`, `subtotal`, `tax`, `grandTotal`).
+- [ ] **Line-Item Removal & Stock Restoration:** Removing a line item (`DELETE /api/cart/items/:id`) or decreasing quantity (`PATCH quantity < current`) atomically restores inventory stock (`Product.updateOne({ id: productId }, { $inc: { stock: releasedQuantity } })`).
+- [ ] **Clear Cart / Checkout (`DELETE /api/cart`):** Finalizes transaction and resets user's cart without refunding stock (stock was already allocated on addition).
+- [ ] **Price Integrity:** Snapshot price stored at reservation time; rounding strictly formatted to 2 decimals using standard helper.
+- [ ] **Frontend Signals Synchronization:** Single-source `CartService` with reactive signals (`items`, `totalQuantity`, `subtotal`, `tax`, `grandTotal`) driving the top navbar badge, product card stock counts, and slide-out cart drawer simultaneously.
 
 ---
 
 ### 2. Dependency Order
 ```
-1. Backend Session Recovery Endpoint (`GET /api/auth/me`) [Task-3.1] (Completed)
+1. Backend Cart Model, Schemas & Atomic Service Operations [Task-4.1] (Ready for Dispatch)
    │
    ▼
-2. Frontend Functional Auth Interceptor & Storage [Task-3.2] (Completed)
+2. Backend Cart Controller, Protected Routes & Supertest Suite [Task-4.2] (Blocked by Task-4.1)
    │
    ▼
-3. Frontend AuthService with Signals & Session Restore [Task-3.3] (Completed)
+3. Adversarial Concurrency Test Suite (Parallel Race Conditions) [Task-4.3] (Blocked by Task-4.2)
    │
    ▼
-4. Shared UI Primitives: FormFieldComponent & ModalComponent [Task-3.4] (Completed)
+4. Frontend CartService with Signals & Atomic State Sync [Task-4.4] (Blocked by Task-4.3)
    │
    ▼
-5. Reactive Auth Forms (Login & Register Components) [Task-3.5] (Completed)
+5. Frontend Slide-Out Cart Drawer Component [Task-4.5] (Blocked by Task-4.4)
    │
    ▼
-6. Guest Interception & Navbar Session State Assembly [Task-3.6] (Completed)
+6. Navbar Cart Badge & Dynamic Catalog Card Stock Sync [Task-4.6] (Blocked by Task-4.5)
    │
    ▼
-7. Full-Stack Automated Test Suite & Audit Gate [Task-3.7] (Completed)
+7. Full-Stack Milestone 4 Verification & Audit Gate [Task-4.7] (Blocked by Task-4.6)
 ```
 
 ---
 
 ### 3. Detailed Step-by-Step Task Checklist
 
-#### `[Task-3.1]` Backend: Session Verification Endpoint (`GET /api/auth/me`)
+#### `[Task-4.1]` Backend: Cart Model, Schema & Atomic CartService Operations
 - **Owner:** Worker Agent (Terminal 2)
 - **Target Files:**
-  - `backend/src/routes/auth.routes.ts`
-  - `backend/src/controllers/auth.controller.ts`
-  - `backend/src/services/auth.service.ts`
-  - `backend/src/tests/auth.routes.test.ts`
+  - `backend/src/models/cart.model.ts`
+  - `backend/src/services/cart.service.ts`
+  - `backend/src/utils/cart-calculator.ts`
 - **Scope:**
-  - Implement `authService.getMe(userId: number): Promise<UserResponseDto>`.
-  - Implement `getMe` controller handling `GET /api/auth/me`.
-  - Protect route with existing `authMiddleware`.
-  - Write Supertest integration tests in `backend/src/tests/auth.routes.test.ts`:
-    1. Valid Bearer token returns HTTP 200 with `{ success: true, message: "...", data: UserResponseDto }`.
-    2. Missing token returns HTTP 401 Unauthorized.
-    3. Malformed/expired token returns HTTP 401 Unauthorized.
-    4. **Data Leak Guard:** Assert `password`, salt, and token are strictly `undefined` on returned user data.
-- **Acceptance Criteria:** Session verification endpoint operational and validated with 100% passing automated tests.
-- **Status:** Completed
+  - Create Mongoose `Cart` schema with unique `userId: number`, items array (`productId`, `title`, `price`, `thumbnail`, `quantity`, `itemTotal`), and computed financial fields (`totalQuantity`, `subtotal`, `tax`, `grandTotal`).
+  - Implement reusable financial calculator utility (`cart-calculator.ts`) guaranteeing 2-decimal rounding (`subtotal`, `tax = subtotal * 0.08`, `grandTotal = subtotal + tax`).
+  - Implement `CartService`:
+    - `getCart(userId: number): Promise<CartSummaryDto>` (returns empty cart DTO if user has no cart yet).
+    - `addItem(userId: number, dto: AddToCartDto): Promise<CartSummaryDto>`:
+      1. Atomically decrements product stock with guard:
+         `Product.findOneAndUpdate({ id: productId, stock: { $gte: quantity } }, { $inc: { stock: -quantity } }, { new: true })`.
+      2. If product is null, throws `BadRequestError("Insufficient stock available")`.
+      3. Upserts cart document, merges line quantity if product already in cart, recalculates totals, and returns `CartSummaryDto`.
+      4. Compensating transaction: if cart persistence fails, atomically restores product stock (`$inc: { stock: quantity }`).
+    - `updateItemQuantity(userId: number, productId: number, targetQuantity: number): Promise<CartSummaryDto>`:
+      1. Calculates delta: $\Delta = targetQuantity - currentQuantity$.
+      2. If $\Delta > 0$: atomically decrements product stock (`$gte: \Delta`).
+      3. If $\Delta < 0$: atomically increments product stock (`$inc: -\Delta`).
+      4. If $targetQuantity === 0$: removes line item and restores full held quantity.
+    - `removeItem(userId: number, productId: number): Promise<CartSummaryDto>`:
+      1. Removes item from cart and atomically restores stock by held quantity.
+    - `clearCart(userId: number): Promise<CartSummaryDto>`:
+      1. Clears cart items (checkout finalization).
+- **Acceptance Criteria:** CartService encapsulates all atomic stock mutations and inventory compensation with zero direct controller DB queries.
+- **Status:** Ready for Dispatch
 
-#### `[Task-3.2]` Frontend: Functional Auth HTTP Interceptor & Storage
+#### `[Task-4.2]` Backend: Cart Controller, Protected Routes & Supertest Suite
 - **Owner:** Worker Agent (Terminal 2)
 - **Target Files:**
-  - `frontend/src/app/core/interceptors/auth.interceptor.ts`
-  - `frontend/src/app/core/interceptors/auth.interceptor.spec.ts`
-  - `frontend/src/app/app.config.ts`
+  - `backend/src/controllers/cart.controller.ts`
+  - `backend/src/routes/cart.routes.ts`
+  - `backend/app.ts` (mount `/api/cart`)
+  - `backend/src/tests/cart.routes.test.ts`
 - **Scope:**
-  - Create functional `authInterceptor: HttpInterceptorFn`.
-  - Reads token from `localStorage.getItem('token')`.
-  - Clones outgoing requests to `${API_BASE_URL}` to append `Authorization: Bearer <token>` header if token exists.
-  - Catches HTTP 401 errors, clears stored token, and notifies session expiration.
-  - Register `provideHttpClient(withInterceptors([authInterceptor]))` in `app.config.ts`.
-  - Unit tests asserting header injection and 401 cleanup.
-- **Acceptance Criteria:** Every outgoing request to backend automatically carries Bearer token; 401 errors trigger cleanup.
-- **Status:** Completed
+  - Implement `CartController` delegating strictly to `cartService`:
+    - `GET /api/cart`
+    - `POST /api/cart/items`
+    - `PATCH /api/cart/items/:productId`
+    - `DELETE /api/cart/items/:productId`
+    - `DELETE /api/cart`
+  - Mount `cartRouter` protected by `authMiddleware` (all routes reject unauthenticated requests with HTTP 401).
+  - Supertest integration test suite covering:
+    1. `401 Unauthorized` on all cart endpoints when token is missing/invalid.
+    2. `GET /api/cart` returns empty cart schema when user has no active cart.
+    3. `POST /api/cart/items` decrements stock by 1, creates cart, returns 200/201.
+    4. Adding duplicate product merges quantity on single line item.
+    5. Adding item exceeding stock returns `400 Bad Request` with stock preserved.
+    6. `PATCH /api/cart/items/:productId` adjusts quantity up/down and syncs product stock accurately.
+    7. `DELETE /api/cart/items/:productId` removes line item and restores stock.
+    8. `DELETE /api/cart` clears cart items.
+- **Acceptance Criteria:** Full 5-endpoint cart API operational, protected, and verified with 100% passing Supertest suite.
+- **Status:** Blocked by Task-4.1
 
-#### `[Task-3.3]` Frontend: `AuthService` with Signals & Session Restore
+#### `[Task-4.3]` Backend: Adversarial Concurrency Test Suite (Parallel Race Conditions)
 - **Owner:** Worker Agent (Terminal 2)
 - **Target Files:**
-  - `frontend/src/app/core/services/auth.service.ts`
-  - `frontend/src/app/core/services/auth.service.spec.ts`
+  - `backend/src/tests/cart.concurrency.test.ts`
 - **Scope:**
-  - Private state signals: `#currentUser = signal<UserResponseDto | null>(null)`, `#token = signal<string | null>(null)`, `#loading = signal(false)`, `#error = signal<string | null>(null)`.
-  - Public readonly views: `currentUser = this.#currentUser.asReadonly()`, `isLoggedIn = computed(() => !!this.#currentUser())`, `loading = this.#loading.asReadonly()`, `error = this.#error.asReadonly()`.
+  - Seed product with exactly `stock: 1`.
+  - Execute `Promise.all` firing 10 simultaneous `POST /api/cart/items` requests from 10 distinct user sessions.
+  - Assertions:
+    1. Exactly 1 request succeeds with HTTP 200/201.
+    2. Exactly 9 requests are rejected with HTTP 400 Bad Request ("Insufficient stock available").
+    3. Product stock in MongoDB is exactly `0` (never negative).
+    4. Sum conservation invariant: `product.stock + Σ(units in all carts)` equals original seed quantity.
+  - Parallel quantity adjustment race: 2 parallel increments for the last unit $\rightarrow$ exactly 1 succeeds.
+- **Acceptance Criteria:** Mathematical proof that inventory overselling and negative stock are impossible under race conditions.
+- **Status:** Blocked by Task-4.2
+
+#### `[Task-4.4]` Frontend: `CartService` with Signals & Atomic State Sync
+- **Owner:** Worker Agent (Terminal 2)
+- **Target Files:**
+  - `frontend/src/app/core/services/cart.service.ts`
+  - `frontend/src/app/core/services/cart.service.spec.ts`
+- **Scope:**
+  - Injectable `CartService` (`providedIn: 'root'`) managing reactive state:
+    - `#cart = signal<CartSummaryDto | null>(null)`
+    - `#loading = signal<boolean>(false)`
+    - `#error = signal<string | null>(null)`
+    - `#isDrawerOpen = signal<boolean>(false)`
+  - Public readonly views:
+    - `cart = this.#cart.asReadonly()`
+    - `items = computed(() => this.#cart()?.items ?? [])`
+    - `totalQuantity = computed(() => this.#cart()?.totalQuantity ?? 0)`
+    - `subtotal = computed(() => this.#cart()?.subtotal ?? 0)`
+    - `tax = computed(() => this.#cart()?.tax ?? 0)`
+    - `grandTotal = computed(() => this.#cart()?.grandTotal ?? 0)`
+    - `isDrawerOpen = this.#isDrawerOpen.asReadonly()`
+    - `loading = this.#loading.asReadonly()`
+    - `error = this.#error.asReadonly()`
   - Methods:
-    - `login(credentials: LoginDto): Promise<void>`
-    - `signup(payload: SignupDto): Promise<void>`
-    - `logout(): void` (clears signal and `localStorage`)
-    - `restoreSession(): Promise<void>` (calls `GET /api/auth/me` on startup if token exists in `localStorage`).
-  - Unit tests using `HttpTestingController` verifying login, signup, logout, and session restoration.
-- **Acceptance Criteria:** Centralized reactive auth state managing user session with zero manual RxJS subscriptions in components.
-- **Status:** Completed
+    - `fetchCart(): Promise<void>`
+    - `addToCart(productId: number, quantity?: number): Promise<void>`
+    - `updateQuantity(productId: number, quantity: number): Promise<void>`
+    - `removeItem(productId: number): Promise<void>`
+    - `clearCart(): Promise<void>`
+    - `openDrawer(): void` / `closeDrawer(): void` / `toggleDrawer(): void`
+  - Unit tests using `HttpTestingController` asserting signal transitions and CRUD flushes.
+- **Acceptance Criteria:** Centralized reactive cart state driving all UI components with zero manual subscriptions.
+- **Status:** Blocked by Task-4.3
 
-#### `[Task-3.4]` Shared UI Primitives: `FormFieldComponent` & `ModalComponent`
+#### `[Task-4.5]` Frontend: Slide-Out Cart Drawer Component
 - **Owner:** Worker Agent (Terminal 2)
 - **Target Files:**
-  - `frontend/src/app/shared/components/form-field/form-field.component.ts` & `form-field.component.html`
-  - `frontend/src/app/shared/components/modal/modal.component.ts` & `modal.component.html`
-  - `frontend/src/app/shared/index.ts`
+  - `frontend/src/app/features/cart/cart-drawer/cart-drawer.component.ts` & `cart-drawer.component.html`
+  - `frontend/src/app/features/cart/cart-drawer/cart-drawer.component.spec.ts`
+  - `frontend/src/app/features/cart/cart-item/cart-item.component.ts` & `cart-item.component.html`
+  - `frontend/src/app/features/cart/cart-item/cart-item.component.spec.ts`
 - **Scope:**
-  - `FormFieldComponent`: Input wrapper component accepting label, input id, error message, and touched/dirty state. Renders accessible error messages with smooth styling.
-  - `ModalComponent`: Accessible dialog with semi-transparent backdrop, ESC key listener, backdrop click dismiss, and `<ng-content />` projection.
-  - Export from `frontend/src/app/shared/index.ts`.
-- **Acceptance Criteria:** Reusable primitives unblocking auth forms and guest interception dialog.
-- **Status:** Completed
+  - Accessible slide-out cart panel with backdrop overlay, smooth sliding transition, and Escape key listener.
+  - Line items rendering thumbnail, title, unit price, quantity increment/decrement controls (`+`/`-`), line subtotal, and trash/remove button.
+  - Empty state: "Your cart is empty. Start shopping!" with button to browse catalog.
+  - Footer summary displaying Item count, Subtotal, Estimated Tax, and Grand Total.
+  - "Proceed to Checkout" button calling `cartService.clearCart()` with success confirmation.
+  - Component tests verifying drawer open/close, quantity button clicks, item removal, and empty state rendering.
+- **Acceptance Criteria:** Accessible, responsive cart drawer allowing full cart interaction without page reloads.
+- **Status:** Blocked by Task-4.4
 
-#### `[Task-3.5]` Frontend: Reactive Auth Forms (`LoginComponent` & `RegisterComponent`)
+#### `[Task-4.6]` Frontend: Navbar Cart Badge & Dynamic Catalog Card Stock Sync
 - **Owner:** Worker Agent (Terminal 2)
 - **Target Files:**
-  - `frontend/src/app/features/auth/login/login.component.ts` & `login.component.html`
-  - `frontend/src/app/features/auth/register/register.component.ts` & `register.component.html`
-  - `login.component.spec.ts` & `register.component.spec.ts`
-- **Scope:**
-  - Built strictly with `NonNullableFormBuilder` and `ReactiveFormsModule`.
-  - Validations:
-    - Email: `Validators.required`, `Validators.email`.
-    - Password: `Validators.required`, `Validators.minLength(6)`.
-    - Register: `username`, `firstName`, `lastName`.
-  - Error messages display only when `control.touched || control.dirty`.
-  - Submits payload to `AuthService` and emits success event on completion.
-  - Component tests asserting validation feedback timing and submission handling.
-- **Acceptance Criteria:** Clean, accessible reactive login and registration forms with real-time validation feedback.
-- **Status:** Completed
-
-#### `[Task-3.6]` Frontend: Guest Interception, App Initializer & Navbar Session State Assembly
-- **Owner:** Worker Agent (Terminal 2)
-- **Target Files:**
-  - `frontend/src/app/app.config.ts`
   - `frontend/src/app/layout/navbar/navbar.component.ts` & `navbar.component.html`
   - `frontend/src/app/features/catalog/catalog.component.ts`
+  - `frontend/src/app/features/catalog/product-card/product-card.component.ts`
   - `frontend/src/app/app.ts` & `frontend/src/app/app.html`
 - **Scope:**
-  - **App Initializer (Session Restore):**
-    - Configure `provideAppInitializer(() => inject(AuthService).restoreSession())` in `app.config.ts` so browser refresh restores session before initial render (zero login flash).
-  - Update `NavbarComponent`:
-    - Reads `authService.isLoggedIn()`.
-    - If logged in: displays user's first name, avatar placeholder, and "Log Out" button.
-    - If guest: displays "Sign In" and "Register" buttons that trigger auth modal.
-  - Guest Interception:
-    - In `CatalogComponent`, when unauthenticated user clicks "Add to Cart", intercept and open Auth Modal: *"Please log in or register to add items to your cart"*.
-    - Store the pending product ID so it can be added once authenticated.
-- **Acceptance Criteria:** Full end-to-end guest interception, pure route-based navigation (`/`, `/login`, `/register`), zero-flash session restore, and high-contrast accessible auth screens.
-- **Status:** Completed
+  - In `NavbarComponent`:
+    - Connect cart icon button to `cartService.openDrawer()`.
+    - Live cart counter badge binds directly to `cartService.totalQuantity()` signal (animates on increment).
+  - In `CatalogComponent` & `ProductCardComponent`:
+    - When authenticated user clicks "Add to Cart", call `cartService.addToCart(productId)`.
+    - Local or synced signal decrements card's visible stock immediately (`stock - 1`).
+    - If stock reaches 0, badge automatically transitions to "Out of Stock" and "Add to Cart" button is disabled.
+  - In `App`:
+    - Render `<app-cart-drawer />` inside root shell so it can be opened from any route.
+    - Fetch active user cart on boot if authenticated.
+- **Acceptance Criteria:** Seamless real-time reactivity across catalog cards, navbar badge, and cart drawer.
+- **Status:** Blocked by Task-4.5
 
-#### `[Task-3.7]` Full-Stack Verification & Audit Gate
+#### `[Task-4.7]` Full-Stack Milestone 4 Verification & Audit Gate
 - **Owner:** Human Router & Worker Agent (Terminal 2)
 - **Target Files:** Entire workspace
 - **Scope:**
-  - Run all backend tests: `cd backend && npm test` (all product + auth test suites 100% passing).
-  - Run all frontend tests: `cd frontend && npm test -- --watch=false` (all unit and service test suites passing).
-  - Typecheck: `cd backend && npm run typecheck` and `cd frontend && npx tsc -p tsconfig.app.json --noEmit`.
-  - Manual browser verification at `http://localhost:4200`:
-    - Register new user $\rightarrow$ session active, navbar displays name.
-    - Refresh page $\rightarrow$ session restores automatically without login prompt.
-    - Log out $\rightarrow$ navbar reverts to guest state.
-    - Click "Add to Cart" as guest $\rightarrow$ redirected to `/login` $\rightarrow$ login $\rightarrow$ authenticated.
-- **Acceptance Criteria:** Zero compile errors, zero test failures, zero data leaks, and complete end-to-end user story verified.
-- **Status:** Completed
+  - Backend validation: `cd backend && npm run typecheck && npm test` (all product, auth, cart, and concurrency suites 100% passing).
+  - Frontend validation: `cd frontend && CI=true npx ng test --watch=false && npx tsc --noEmit -p tsconfig.app.json && npm run build`.
+  - Live browser end-to-end audit at `http://localhost:4200`:
+    1. Log in with seeded user.
+    2. Catalog item stock displays correctly.
+    3. Click "Add to Cart": navbar badge increments from 0 to 1, product card stock decrements by 1.
+    4. Open Cart Drawer: line item displayed with thumbnail, title, price, quantity 1.
+    5. Click `+`: quantity becomes 2, subtotal doubles, card stock decrements again.
+    6. Click `-`: quantity becomes 1, product stock restored.
+    7. Click Remove: line item removed, full stock restored to product card.
+    8. Add item again, refresh browser (F5): cart and session persist seamlessly from MongoDB.
+- **Acceptance Criteria:** Zero compile errors, zero test failures, zero race conditions, and complete inventory integrity verified.
+- **Status:** Blocked by Task-4.6
 
 ---
 
 ### 4. Verification & Audit Gate
-- [x] `cd backend && npm run typecheck` passes with zero errors.
-- [x] `cd backend && npm test` passes all Vitest/Supertest API integration test suites (products + auth).
-- [x] `cd frontend && npm run build` compiles cleanly.
-- [x] `cd frontend && npm test` passes all Vitest test suites (59/59 passing).
-- [x] Backend security guard (401 on missing/expired JWT) and data leak guard (no passwords in responses) verified.
-- [x] Session restore on page reload verified in live browser without UI flash (`provideAppInitializer`).
-- [x] Guest interception triggered when unauthenticated users click "Add to Cart".
-- [x] Decisions logged in [LOGS.md](./LOGS.md).
+- [ ] `cd backend && npm run typecheck` passes with zero errors.
+- [ ] `cd backend && npm test` passes all Vitest/Supertest API integration & concurrency test suites.
+- [ ] `cd frontend && npm run build` compiles cleanly.
+- [ ] `cd frontend && npm test` passes all Vitest test suites.
+- [ ] Concurrency test proves negative stock is mathematically impossible under parallel load.
+- [ ] Cart state synchronizes reactively across navbar badge, catalog stock, and drawer.
+- [ ] Decisions logged in [LOGS.md](./LOGS.md).
 
 ---
 

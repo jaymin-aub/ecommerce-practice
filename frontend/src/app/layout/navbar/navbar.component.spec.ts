@@ -29,10 +29,7 @@ describe('NavbarComponent', () => {
 
     TestBed.configureTestingModule({
       imports: [NavbarComponent],
-      providers: [
-        provideRouter([]),
-        { provide: AuthService, useValue: mockAuthService },
-      ],
+      providers: [provideRouter([]), { provide: AuthService, useValue: mockAuthService }],
     });
 
     fixture = TestBed.createComponent(NavbarComponent);
@@ -45,8 +42,11 @@ describe('NavbarComponent', () => {
   });
 
   it('should render Sign In and Register links when isLoggedIn is false', () => {
-    const loginLink: HTMLAnchorElement | null = fixture.nativeElement.querySelector('a[routerLink="/login"]');
-    const registerLink: HTMLAnchorElement | null = fixture.nativeElement.querySelector('a[routerLink="/register"]');
+    const loginLink: HTMLAnchorElement | null =
+      fixture.nativeElement.querySelector('a[routerLink="/login"]');
+    const registerLink: HTMLAnchorElement | null = fixture.nativeElement.querySelector(
+      'a[routerLink="/register"]',
+    );
 
     expect(loginLink).toBeTruthy();
     expect(registerLink).toBeTruthy();
@@ -69,7 +69,9 @@ describe('NavbarComponent', () => {
     expect(greetingEl).toBeTruthy();
     expect(greetingEl.textContent).toContain('Hi, Alex');
 
-    const signOutBtn: HTMLElement | null = fixture.nativeElement.querySelector('app-button[ariaLabel="Sign out"] button');
+    const signOutBtn: HTMLElement | null = fixture.nativeElement.querySelector(
+      'app-button[ariaLabel="Sign out"] button',
+    );
     expect(signOutBtn).toBeTruthy();
 
     signOutBtn?.click();

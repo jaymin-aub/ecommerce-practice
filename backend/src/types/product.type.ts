@@ -4,6 +4,7 @@ export type ProductModelType = {
   description: string;
   price: number;
   discountPercentage?: number;
+  taxPercentage?: number;
   rating: number;
   stock: number;
   brand: string;

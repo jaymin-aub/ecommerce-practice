@@ -248,6 +248,7 @@ export interface CartItemDto {
   readonly thumbnail: string;
   readonly quantity: number;
   readonly itemTotal: number;
+  readonly taxPercentage?: number;
 }
 
 export interface CartSummaryDto {

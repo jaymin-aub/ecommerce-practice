@@ -116,6 +116,7 @@ describe("Security & Boundary Hardening Tests", () => {
     expect(product).toHaveProperty("category");
     expect(product).toHaveProperty("thumbnail");
     expect(product).toHaveProperty("images");
+    expect(product).toHaveProperty("taxPercentage");
     expect(Array.isArray(product.images)).toBe(true);
   });
 });

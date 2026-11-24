@@ -22,6 +22,11 @@ const productSchema = new Schema<ProductModelType>({
   discountPercentage: {
     type: Number,
   },
+  taxPercentage: {
+    type: Number,
+    required: true,
+    default: 10,
+  },
   rating: {
     type: Number,
     required: true,

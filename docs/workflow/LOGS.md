@@ -464,7 +464,30 @@ A structured ledger capturing every key architectural and implementation decisio
 ---
 
 ### Phase 4: Flow 3 & 4 — Shopping Cart & Atomic Inventory Sync
-*(Fill upon executing Milestone 4 tasks)*
+
+#### [2026-11-24] Backend & Shared: Category-Based Tax Percentage Schema & Database Seed
+- **Actor:** Worker AI & Helper AI
+- **Context & What Was Achieved:**
+  - Extended `ProductDto`, `CartItemDto`, and `ProductModelType` with `taxPercentage?: number`.
+  - Added category-specific `taxPercentage` to all 30 products in `backend/src/data/data.json` (groceries: 5%, skincare/home-decoration: 12%, smartphones/laptops/fragrances: 18%, default: 10%).
+  - Updated Mongoose `productSchema` in `backend/src/models/product.model.ts` with `taxPercentage` (type: Number, required: true, default: 10).
+  - Preserved `taxPercentage` in `backend/src/scripts/seed.ts` and successfully re-seeded MongoDB database.
+  - Aligned backend test suite in `product.routes.test.ts` to assert `expect(product).toHaveProperty("taxPercentage")`.
+  - Verified 15/15 backend tests and 59/59 frontend tests passing with zero TypeScript errors.
+- **Decision:**
+  Model product tax percentage at the schema level per product category to provide dynamic, realistic tax calculations for cart items and checkout in Milestone 4.
+- **Rationale & Alternatives Considered:**
+  - *Why this choice:* Directly models real-world e-commerce tax structures where categories carry distinct tax brackets; ensures tax calculations are deterministic and verified against seeded data.
+  - *Rejected alternatives:* Flat hardcoded 8% tax rate across all product types; calculating tax purely on the frontend.
+- **Code References:**
+  - `shared/src/types/product.types.ts#L11` - `taxPercentage?: number` in `ProductDto`.
+  - `shared/src/types/cart.types.ts#L8` - `taxPercentage?: number` in `CartItemDto`.
+  - `backend/src/data/data.json` - Seed data with category-based tax rates.
+  - `backend/src/types/product.type.ts#L7` - `taxPercentage?: number` in `ProductModelType`.
+  - `backend/src/models/product.model.ts#L26-L30` - `taxPercentage` in Mongoose schema.
+  - `backend/src/scripts/seed.ts#L22-L26` - Seed script preserving tax percentages.
+  - `backend/src/tests/product.routes.test.ts#L119` - Integration test property assertion.
+- **Git Commit:** `d0a2aa2`
 
 ---
 
