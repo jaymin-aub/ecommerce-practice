@@ -1,0 +1,120 @@
+@if (cartService.isDrawerOpen()) {
+  <!-- Backdrop Overlay -->
+  <div
+    class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 transition-opacity"
+    (click)="cartService.closeDrawer()"
+    aria-hidden="true"
+  ></div>
+
+  <!-- Slide-Out Drawer Panel -->
+  <aside
+    class="fixed inset-y-0 right-0 z-50 w-full max-w-md bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col transition-transform duration-300 ease-in-out"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="cart-drawer-title"
+  >
+    <!-- Header -->
+    <header class="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800">
+      <div class="flex items-center gap-2">
+        <h2 id="cart-drawer-title" class="text-lg font-bold text-slate-900 dark:text-white tracking-tight">
+          Shopping Cart
+        </h2>
+        <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+          {{ cartService.totalQuantity() }} items
+        </span>
+      </div>
+
+      <button
+        type="button"
+        (click)="cartService.closeDrawer()"
+        class="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+        aria-label="Close cart drawer"
+      >
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </header>
+
+    <!-- Error Alert Banner -->
+    @if (cartService.error(); as errorMsg) {
+      <div class="px-6 py-2.5 bg-rose-50 dark:bg-rose-950/50 border-b border-rose-200 dark:border-rose-900/50 text-rose-700 dark:text-rose-300 text-xs font-medium flex items-center justify-between">
+        <span>{{ errorMsg }}</span>
+      </div>
+    }
+
+    <!-- Drawer Content Body -->
+    <div class="flex-1 overflow-y-auto p-6">
+      @if (cartService.items().length === 0) {
+        <!-- Empty State -->
+        <div class="h-full flex flex-col items-center justify-center text-center py-12">
+          <div class="w-16 h-16 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400 mb-4">
+            <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+            </svg>
+          </div>
+          <h3 class="text-base font-semibold text-slate-900 dark:text-white">
+            Your cart is empty
+          </h3>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-xs">
+            Looks like you haven't added any products to your cart yet.
+          </p>
+          <div class="mt-6">
+            <app-button
+              variant="primary"
+              size="md"
+              (clicked)="cartService.closeDrawer()"
+            >
+              Explore Catalog
+            </app-button>
+          </div>
+        </div>
+      } @else {
+        <!-- Items List -->
+        <div class="divide-y divide-slate-100 dark:divide-slate-800">
+          @for (item of cartService.items(); track item.productId) {
+            <app-cart-item
+              [item]="item"
+              (updateQuantity)="onUpdateQuantity(item.productId, $event)"
+              (remove)="onRemoveItem(item.productId)"
+            />
+          }
+        </div>
+      }
+    </div>
+
+    <!-- Footer Summary (Only if items exist) -->
+    @if (cartService.items().length > 0) {
+      <footer class="border-t border-slate-200 dark:border-slate-800 p-6 bg-slate-50/50 dark:bg-slate-900/50 space-y-3">
+        <div class="space-y-1.5 text-sm">
+          <div class="flex justify-between text-slate-600 dark:text-slate-400">
+            <span>Subtotal</span>
+            <span class="font-medium text-slate-900 dark:text-white">{{ cartService.subtotal() | currency }}</span>
+          </div>
+          <div class="flex justify-between text-slate-600 dark:text-slate-400">
+            <span>Estimated Tax</span>
+            <span class="font-medium text-slate-900 dark:text-white">{{ cartService.tax() | currency }}</span>
+          </div>
+          <div class="flex justify-between text-base font-bold text-slate-900 dark:text-white pt-2 border-t border-slate-200 dark:border-slate-800">
+            <span>Grand Total</span>
+            <span class="text-lg font-extrabold text-indigo-600 dark:text-indigo-400">{{ cartService.grandTotal() | currency }}</span>
+          </div>
+        </div>
+
+        <div class="pt-2">
+          <app-button
+            type="button"
+            variant="primary"
+            size="lg"
+            [fullWidth]="true"
+            [loading]="cartService.loading()"
+            [disabled]="cartService.loading()"
+            (clicked)="onCheckout()"
+          >
+            Proceed to Checkout
+          </app-button>
+        </div>
+      </footer>
+    }
+  </aside>
+}

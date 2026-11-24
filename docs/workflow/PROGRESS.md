@@ -168,7 +168,7 @@ This document tracks the **active milestone's in-depth, step-by-step execution p
   - "Proceed to Checkout" button calling `cartService.clearCart()` with success confirmation.
   - Component tests verifying drawer open/close, quantity button clicks, item removal, and empty state rendering.
 - **Acceptance Criteria:** Accessible, responsive cart drawer allowing full cart interaction without page reloads.
-- **Status:** Ready for Dispatch
+- **Status:** Completed
 
 #### `[Task-4.6]` Frontend: Navbar Cart Badge & Dynamic Catalog Card Stock Sync
 - **Owner:** Worker Agent (Terminal 2)
@@ -189,7 +189,7 @@ This document tracks the **active milestone's in-depth, step-by-step execution p
     - Render `<app-cart-drawer />` inside root shell so it can be opened from any route.
     - Fetch active user cart on boot if authenticated.
 - **Acceptance Criteria:** Seamless real-time reactivity across catalog cards, navbar badge, and cart drawer.
-- **Status:** Blocked by Task-4.5
+- **Status:** Ready for Dispatch
 
 #### `[Task-4.7]` Full-Stack Milestone 4 Verification & Audit Gate
 - **Owner:** Human Router & Worker Agent (Terminal 2)

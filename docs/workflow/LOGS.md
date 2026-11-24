@@ -581,7 +581,28 @@ A structured ledger capturing every key architectural and implementation decisio
 - **Code References:**
   - `frontend/src/app/core/services/cart.service.ts#L1-L150` - Signal declarations, drawer controls, and HTTP methods.
   - `frontend/src/app/core/services/cart.service.spec.ts#L1-L240` - 14 unit test assertions using `HttpTestingController`.
-- **Git Commit:** `de67840`
+- **Git Commit:** `c25c1e7`
+
+#### [2026-11-24] Frontend: Slide-Out Cart Drawer & Cart Item Components [Task-4.5]
+- **Actor:** Worker AI & Helper AI
+- **Context & What Was Achieved:**
+  - Implemented `CartItemComponent` (`cart-item.component.ts` & `.html`) with OnPush change detection, signal inputs (`input.required<CartItemDto>()`), signal outputs (`updateQuantity = output<number>()`, `remove = output<void>()`), product thumbnail, unit price formatted with `CurrencyPipe`, quantity controls (`-`/`+`), line item total calculation, and remove button.
+  - Implemented `CartDrawerComponent` (`cart-drawer.component.ts` & `.html`) binding directly to `CartService` signals (`isDrawerOpen`, `items`, `totalQuantity`, `subtotal`, `tax`, `grandTotal`, `loading`, `error`), backdrop click-to-close overlay, `@HostListener('document:keydown.escape')` dismiss, error alert banner, empty cart state with "Explore Catalog" call-to-action, item iteration via modern `@for (...; track ...)` loop, and sticky footer with subtotal, tax, grand total breakdown and "Proceed to Checkout" button calling `cartService.clearCart()`.
+  - Authored comprehensive unit test suites in `cart-item.component.spec.ts` (5 tests) and `cart-drawer.component.spec.ts` (9 tests), verifying drawer open/close behavior, backdrop and escape key dismissal, quantity controls with boundary guards, checkout invocation, and error displays.
+  - Total automated passing test count: **87 frontend tests across 14 test files + 52 backend tests across 6 test suites = 139 total passing automated tests.**
+- **Decision:**
+  Construct the cart drawer and cart item UI as standalone `ChangeDetectionStrategy.OnPush` components that bind directly to `CartService` signals, delegating state mutations directly through service methods while encapsulating line-item adjustments inside `CartItemComponent` signal outputs.
+- **Rationale & Alternatives Considered:**
+  - *Why this choice:* Maximizes Angular rendering performance with OnPush; guarantees UI consistency with central cart signal store; delivers responsive and accessible UX (backdrop click, escape key listener, ARIA dialog modal semantics).
+  - *Rejected alternatives:* Prop drilling cart state down multiple component hierarchies; managing drawer open/close state through window global events.
+- **Code References:**
+  - `frontend/src/app/features/cart/cart-item/cart-item.component.ts#L1-L40` - Standalone cart item component with signal inputs/outputs.
+  - `frontend/src/app/features/cart/cart-item/cart-item.component.html#L1-L60` - Line item markup with thumbnail, price, quantity controls, and delete trigger.
+  - `frontend/src/app/features/cart/cart-item/cart-item.component.spec.ts#L1-L100` - 5 unit tests for rendering, increment, decrement, and removal.
+  - `frontend/src/app/features/cart/cart-drawer/cart-drawer.component.ts#L1-L50` - Cart drawer component binding directly to `CartService`.
+  - `frontend/src/app/features/cart/cart-drawer/cart-drawer.component.html#L1-L120` - Drawer markup with backdrop, header, empty state, items loop, and summary footer.
+  - `frontend/src/app/features/cart/cart-drawer/cart-drawer.component.spec.ts#L1-L180` - 9 unit tests for drawer interactions and reactive state.
+- **Git Commit:** `9c24e51`
 
 ---
 
