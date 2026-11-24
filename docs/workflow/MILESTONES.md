@@ -109,13 +109,13 @@ High-level roadmap structured into **vertical feature flows**. Each milestone de
   - **Stock Restoration:** Decrement stock atomically when added to cart; increment stock atomically when removed or cart abandoned.
   - **Reactive Synchronization:** Real-time synchronization across catalog card stock badges, top navbar cart count badge, and slide-out cart drawer using Signals.
 - **Definition of Done:**
-  - [ ] Cart data model and atomic service operations implemented on backend (`$inc: -1` and `$inc: +1`).
-  - [ ] Cart endpoints operational: `GET /api/cart`, `POST /api/cart/items`, `PATCH /api/cart/items/:id`, `DELETE /api/cart/items/:id`.
+  - [x] Cart data model and atomic service operations implemented on backend (`$inc: -1` and `$inc: +1`).
+  - [x] Cart endpoints operational: `GET /api/cart`, `POST /api/cart/items`, `PATCH /api/cart/items/:id`, `DELETE /api/cart/items/:id`.
   - [ ] Slide-out cart drawer component with quantity controls, line-item subtotals, and grand total summary.
   - [ ] Live cart badge in top navigation reacting instantly to additions and deletions via Signals.
   - [ ] Product card stock count decrements immediately upon cart addition; disables button when stock hits 0.
-  - [ ] **Concurrency Race Condition Test:** Automated test firing 10 parallel requests for 1 remaining stock item proving exactly 1 succeeds (`200 OK`) and 9 are rejected (`409 Conflict` or `400 Bad Request`).
-  - [ ] **Domain Invariant Test:** Automated test asserting product stock can never drop below zero under any load.
+  - [x] **Concurrency Race Condition Test:** Automated test firing 10 parallel requests for 1 remaining stock item proving exactly 1 succeeds (`200 OK`) and 9 are rejected (`409 Conflict` or `400 Bad Request`).
+  - [x] **Domain Invariant Test:** Automated test asserting product stock can never drop below zero under any load.
 - **Detailed Plan:** See [PROGRESS.md](./PROGRESS.md#milestone-4-flow-3--4--shopping-cart--atomic-inventory-sync)
 
 ---

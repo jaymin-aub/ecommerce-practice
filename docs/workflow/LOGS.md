@@ -487,7 +487,80 @@ A structured ledger capturing every key architectural and implementation decisio
   - `backend/src/models/product.model.ts#L26-L30` - `taxPercentage` in Mongoose schema.
   - `backend/src/scripts/seed.ts#L22-L26` - Seed script preserving tax percentages.
   - `backend/src/tests/product.routes.test.ts#L119` - Integration test property assertion.
-- **Git Commit:** `d0a2aa2`
+- **Git Commit:** `ff43810`
+
+#### [2026-11-24] Backend: Cart Model, Financial Calculator & Atomic Inventory CartService [Task-4.1]
+- **Actor:** Worker AI & Helper AI
+- **Context & What Was Achieved:**
+  - Implemented financial calculator utility in `backend/src/utils/cart-calculator.ts` with epsilon-adjusted precision rounding (`roundToTwoDecimals`), line-item subtotal and tax calculation, and aggregate cart totals calculation (`calculateCartTotals`).
+  - Authored isolated unit test suite in `backend/src/tests/cart-calculator.test.ts` (8 passing unit tests) asserting empty carts, 0% tax, category-mixed tax rates (5%, 12%, 18%), and floating point rounding precision.
+  - Defined Mongoose cart types in `backend/src/types/cart.type.ts` (`CartItemModelType`, `CartModelType`) and schema in `backend/src/models/cart.model.ts` with embedded subdocuments (`{ _id: false }`) and unique indexed `userId`.
+  - Implemented `CartService` in `backend/src/services/cart.service.ts` featuring:
+    - Atomic inventory locking with condition guards: `Product.findOneAndUpdate({ id: productId, stock: { $gte: quantity } }, { $inc: { stock: -quantity } })`.
+    - Upsert and duplicate item quantity merging with automatic recalculation of line totals and cart totals.
+    - Compensating rollback restoring stock if cart database persistence fails.
+    - Delta-based quantity adjustments (`updateItemQuantity`) atomically acquiring or releasing stock based on $\Delta$.
+    - Stock restoration on line-item deletion (`removeItem`).
+    - Checkout clearing (`clearCart`) resetting items and totals without stock release.
+  - Authored comprehensive integration test suite in `backend/src/tests/cart.service.test.ts` (14 passing tests) covering all lifecycle methods and inventory edge cases.
+  - Validated with zero TypeScript compilation errors; total backend passing test count reached 37 across 4 test suites.
+- **Decision:**
+  Enforce atomic inventory locking at the MongoDB engine level using conditional updates (`{ stock: { $gte: quantity } }`) with compensating rollbacks rather than optimistic application-level read-modify-save loops.
+- **Rationale & Alternatives Considered:**
+  - *Why this choice:* Eliminates concurrency race conditions and prevents inventory from ever going negative under parallel requests; ensures line totals and taxes are deterministic and mathematically accurate to 2 decimal places.
+  - *Rejected alternatives:* Read-modify-save (`find` followed by `save`) which suffers from race conditions; calculating cart totals asynchronously on the client.
+- **Code References:**
+  - `backend/src/utils/cart-calculator.ts#L1-L60` - Precision financial rounding and cart totals aggregation.
+  - `backend/src/tests/cart-calculator.test.ts#L1-L150` - Unit tests for rounding, tax calculation, and math invariants.
+  - `backend/src/types/cart.type.ts#L1-L20` - Mongoose typing for cart items and cart documents.
+  - `backend/src/models/cart.model.ts#L1-L35` - Mongoose embedded schema and Cart model definition.
+  - `backend/src/services/cart.service.ts#L1-L220` - Atomic CartService operations and inventory locking.
+  - `backend/src/tests/cart.service.test.ts#L1-L250` - Integration tests verifying atomic stock decrement, restoration, and validation guards.
+- **Git Commit:** `2b41517`
+
+#### [2026-11-24] Backend: Cart Controller, Protected Routes & Supertest Suite [Task-4.2]
+- **Actor:** Worker AI & Helper AI
+- **Context & What Was Achieved:**
+  - Implemented `CartController` in `backend/src/controllers/cart.controller.ts` exposing 5 handler methods (`getCart`, `addItem`, `updateItemQuantity`, `removeItem`, `clearCart`) strictly delegating to `cartService` with zero direct database queries.
+  - Extracted type-safe user session parsing via `getUserId(res)` reading `res.locals.user.id` set by `authMiddleware`.
+  - Configured `cartRouter` in `backend/src/routes/cart.routes.ts` mounting `authMiddleware` at router level to guard all cart operations with HTTP 401.
+  - Mounted `/api/cart` route in `backend/app.ts`.
+  - Authored comprehensive Supertest integration suite in `backend/src/tests/cart.routes.test.ts` (13 tests) verifying:
+    - 401 Unauthorized across all endpoints when token is absent or invalid.
+    - 200 with empty cart schema for users without an active cart.
+    - Adding items with stock decrement and duplicate quantity merging.
+    - Stock condition rejection (400 Bad Request with "Insufficient stock available").
+    - Quantity delta updates (`PATCH /api/cart/items/:productId`).
+    - Line-item removal with stock restoration (`DELETE /api/cart/items/:productId`).
+    - Cart clearing upon checkout (`DELETE /api/cart`).
+  - Total passing test count: 50 backend tests across 5 test suites + 59 frontend tests = 109 automated tests passing.
+- **Decision:**
+  Enforce authentication at the router level via `cartRouter.use(authMiddleware)` and delegate all business operations to `cartService`, maintaining a strict 4-layer architecture (Route $\rightarrow$ Controller $\rightarrow$ Service $\rightarrow$ Model).
+- **Rationale & Alternatives Considered:**
+  - *Why this choice:* Prevents duplicate authentication middleware declarations across handlers; ensures controllers remain thin, input-validating HTTP adapters with zero database queries.
+  - *Rejected alternatives:* Allowing guest cart mutations on backend (Flow 2 strictly mandates route-based guest interception before cart mutation); querying Mongoose directly from controllers.
+- **Code References:**
+  - `backend/src/controllers/cart.controller.ts#L1-L111` - Thin HTTP controller delegating to `cartService`.
+  - `backend/src/routes/cart.routes.ts#L1-L22` - Protected Express router mounted with `authMiddleware`.
+  - `backend/app.ts#L33` - Mounting `/api/cart` endpoint.
+  - `backend/src/tests/cart.routes.test.ts#L1-L271` - 13 Supertest integration tests covering all HTTP status codes and invariants.
+- **Git Commit:** `2b41517`
+
+#### [2026-11-24] Backend: Adversarial Concurrency Test Suite [Task-4.3]
+- **Actor:** Worker AI & Helper AI
+- **Context & What Was Achieved:**
+  - Implemented adversarial concurrency test suite in `backend/src/tests/cart.concurrency.test.ts` (2 rigorous race condition tests) testing parallel request collisions via `Promise.all`:
+    1. **Race 1 (10 Concurrent Adds on Last Unit):** Fired 10 simultaneous requests from 10 distinct user JWT sessions against a product with strictly `stock: 1`. Proved that exactly 1 request succeeded with 200 OK, exactly 9 requests were rejected with 400 Bad Request ("Insufficient stock available"), catalog stock dropped to exactly 0 (never negative), and sum conservation remained mathematically intact (0 in catalog + 1 in carts = 1 initial stock).
+    2. **Race 2 (Parallel Quantity Increments / Delta Race):** Tested 2 concurrent users who each hold 1 unit in their carts simultaneously requesting `PATCH /api/cart/items/:productId` to increment to 2 units when only 1 remaining unit exists in the warehouse. Proved that exactly 1 request succeeded with 200, exactly 1 failed with 400, warehouse stock depleted to 0, and total held units equaled 3.
+  - Total automated passing test count: **52 backend tests across 6 test suites + 59 frontend unit tests = 111 passing automated tests.**
+- **Decision:**
+  Enforce automated adversarial race condition integration testing verifying Invariants G1, G2, and G3 under parallel load directly against the active MongoDB instance before approving backend cart flows.
+- **Rationale & Alternatives Considered:**
+  - *Why this choice:* Guarantees that inventory locks function correctly under genuine async V8 and network event loop interleaving; prevents regressions where read-modify-save loops could accidentally be reintroduced.
+  - *Rejected alternatives:* Unit testing services with mocked Mongoose models (mocked models cannot catch database storage engine race conditions).
+- **Code References:**
+  - `backend/src/tests/cart.concurrency.test.ts#L1-L222` - 10-user simultaneous add and delta increment race condition tests.
+- **Git Commit:** `2b41517`
 
 ---
 

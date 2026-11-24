@@ -1,190 +1,260 @@
+# Core Cart Service Implementation: `addItem` & `removeItem`
 
-
-# Additional Project Suggestions & Pending Items
-
-Review of project state, pending best practices, and next steps:
+This document contains the exact code for **Add to Cart (`addItem`)** and **Remove from Cart (`removeItem`)** from [`backend/src/services/cart.service.ts`](file:///home/aubergine/Desktop/learning/ecommerce/backend/src/services/cart.service.ts), annotated with line-by-line pedagogical comments.
 
 ---
 
-## 1. Uncommitted Workflow Files & CORS Changes (Immediate)
-- **Modified:** `backend/app.ts` (CORS has been added), `package.json`, and lockfiles.
-- **Untracked:**
-  - `AGENTS.md` and `CLAUDE.md`
-  - `docs/GAPS.md`
-  - `docs/workflow/` (`MILESTONES.md`, `PROGRESS.md`, `LOGS.md`)
-  - `.agents/skills/doc/` (`/doc` skill)
+## 1. Add to Cart (`addItem`)
 
-> **Action:** Commit these changes to git so all 3 terminal agents share identical documentation:
-> ```bash
-> git add .
-> git commit -m "docs: setup multi-agent workflow, gaps ledger, and doc skill"
-> ```
+```typescript
+/**
+ * Adds an item to the authenticated user's shopping cart.
+ *
+ * Core Responsibilities:
+ * 1. Validate payload and normalize requested quantity.
+ * 2. Atomically lock and decrement inventory in MongoDB to prevent overselling.
+ * 3. Fetch or instantiate the user's cart document.
+ * 4. Merge duplicate items or append a new item snapshot.
+ * 5. Recompute financial totals (subtotal, dynamic category tax, grandTotal).
+ * 6. Save the cart document with an automatic compensating rollback on failure.
+ *
+ * @param userId - Unique ID of the authenticated user from JWT context.
+ * @param dto - AddToCartDto containing productId and optional quantity.
+ * @returns CartSummaryDto - Normalized, immutable representation of the updated cart.
+ */
+async addItem(userId: number, dto: AddToCartDto): Promise<CartSummaryDto> {
+  // -------------------------------------------------------------------------
+  // STEP 1: Payload Validation & Normalization
+  // -------------------------------------------------------------------------
+  // If the frontend does not specify a quantity, default to 1 unit.
+  const quantity = dto.quantity ?? 1;
 
----
+  // Guard against invalid inputs (e.g., negative numbers, 0, decimals, NaN).
+  if (quantity <= 0 || !Number.isInteger(quantity)) {
+    throw new BadRequestError("Quantity must be a positive integer");
+  }
 
-## 2. Missing `backend/.env.example`
-- `backend/.env` is properly git-ignored, but there is no sanitized `.env.example` tracked in git.
-- **Action:** Create a template containing `PORT`, `HOSTNAME`, `MONGO_URI`, `JWT_SECRET`, and `CLIENT_ORIGIN`.
+  // -------------------------------------------------------------------------
+  // STEP 2: The Atomic Inventory Lock (Database Engine Level)
+  // -------------------------------------------------------------------------
+  // We execute an atomic findOneAndUpdate directly on the Product collection.
+  //
+  // Why this is thread-safe:
+  // - Filter `{ id: dto.productId, stock: { $gte: quantity } }` ensures the
+  //   update ONLY executes if available stock is greater than or equal to requested quantity.
+  // - Mutation `{ $inc: { stock: -quantity } }` decrements stock in a single atomic operation.
+  // - MongoDB's WiredTiger storage engine locks this single document during the update.
+  //   No two concurrent requests can interleave between the condition check and decrement.
+  // - `{ returnDocument: "after" }` returns the product state AFTER decrementing.
+  // - `.lean<ProductModelType>()` strips Mongoose overhead for maximum read speed.
+  const product = await Product.findOneAndUpdate(
+    { id: dto.productId, stock: { $gte: quantity } },
+    { $inc: { stock: -quantity } },
+    { returnDocument: "after" },
+  ).lean<ProductModelType>();
 
----
+  // If `product` is null, findOneAndUpdate matched 0 documents.
+  // This happens for one of two distinct reasons:
+  //   Case A: The product ID does not exist in our catalog.
+  //   Case B: The product exists, but available stock was < quantity (out of stock).
+  if (!product) {
+    const exists = await Product.findOne({
+      id: dto.productId,
+    }).lean<ProductModelType>();
 
-## 3. Backend Test Runner (Touches `docs/GAPS.md`)
-- In `backend/package.json`, `"test"` is currently placeholder `echo "Error: no test specified"`.
-- `frontend/package.json` already uses Vitest.
-- **Decision to Own:** Choose between **Vitest** (consistent test runner across frontend & backend) or **Jest / Mocha + Supertest**.
+    if (!exists) {
+      // Case A: Unknown product ID -> 404 Not Found
+      throw new NotFoundError("Product not found");
+    }
 
----
+    // Case B: Product exists, but insufficient inventory -> 400 Bad Request
+    throw new BadRequestError("Insufficient stock available");
+  }
 
-## 4. Shared Contract Setup in `shared/` (Next Roadmap Step)
-- `shared/` is currently empty.
-- Terminal 1 (Helper) should draft shared TypeScript contracts before writing backend cart logic or frontend UI:
-  - `Product` & `StockStatus`
-  - `User`, `LoginCredentials`, `SignupPayload`
-  - `CartItem`, `CartSummary`, `AddToCartDto`
-  - Unified `ApiResponse<T>` envelope
-- Path aliasing (`@shared/*`) should be added to both `backend/tsconfig.json` and `frontend/tsconfig.json`.
+  // -------------------------------------------------------------------------
+  // STEP 3: Retrieve or Initialize the User's Cart
+  // -------------------------------------------------------------------------
+  // Look up the active cart belonging to this user.
+  let cart = await Cart.findOne({ userId });
 
----
+  // If this user has never added an item before, create a new Cart instance.
+  // Initial totals start at 0 and items start as an empty array.
+  if (!cart) {
+    cart = new Cart({
+      userId,
+      items: [],
+      totalQuantity: 0,
+      subtotal: 0,
+      tax: 0,
+      grandTotal: 0,
+    });
+  }
 
-## 5. Backend Service Layer Extraction (Milestone 2)
-- Controllers (`product.controller.ts`, `auth.controller.ts`) currently execute database queries directly (`Product.find()`, `User.findOne()`).
-- Per `docs/MODERN_PRACTICES.md`, move those queries into `product.service.ts` and `auth.service.ts` to enforce the 4-layer architecture.
+  // -------------------------------------------------------------------------
+  // STEP 4: Merge Existing Item OR Append New Item Snapshot
+  // -------------------------------------------------------------------------
+  // Check if this product is already in the user's cart.
+  const existingIndex = cart.items.findIndex(
+    (item) => item.productId === dto.productId,
+  );
 
----
+  if (existingIndex > -1) {
+    // SCENARIO A: Item is already in the cart -> Merge quantities.
+    // Instead of creating a duplicate row, we increase quantity on the existing item.
+    const existing = cart.items[existingIndex];
+    existing.quantity += quantity;
 
-## 6. Pending Commit Recommendations (Generated by /commit)
+    // Recalculate line total with 2-decimal financial rounding (price * quantity).
+    existing.itemTotal = roundToTwoDecimals(
+      existing.price * existing.quantity,
+    );
+  } else {
+    // SCENARIO B: Brand-new item -> Append line item to array.
+    // We snapshot the product's title, price, thumbnail, and category tax percentage
+    // directly from the database record returned by the atomic lock.
+    cart.items.push({
+      productId: product.id,
+      title: product.title,
+      price: product.price,
+      thumbnail: product.thumbnail,
+      quantity,
+      itemTotal: calculateLineItemTotal(product.price, quantity),
+      taxPercentage: product.taxPercentage ?? 0,
+    });
+  }
 
-### Option 1: Atomic Commits (Recommended)
-```bash
-# 1. Workflow & documentation
-git add .agent .agents AGENTS.md CLAUDE.md .gitignore docs/GAPS.md docs/workflow/
-git commit -m "docs(workflow): initialize agent rules and milestone tracking"
+  // -------------------------------------------------------------------------
+  // STEP 5: Recalculate Global Cart Financial Totals
+  // -------------------------------------------------------------------------
+  // Calls our pure math utility `calculateCartTotals`:
+  // - Sums up all item quantities -> totalQuantity
+  // - Sums up all line item prices -> subtotal
+  // - Computes tax per item based on its category tax rate (5%, 12%, 18%) -> tax
+  // - Invariant G9: grandTotal = subtotal + tax (all rounded to 2 decimal places)
+  const totals = calculateCartTotals(cart.items);
+  cart.totalQuantity = totals.totalQuantity;
+  cart.subtotal = totals.subtotal;
+  cart.tax = totals.tax;
+  cart.grandTotal = totals.grandTotal;
 
-# 2. Backend CORS middleware
-git add backend/app.ts backend/package.json backend/package-lock.json
-git commit -m "feat(backend): configure cors middleware for client origins"
+  // -------------------------------------------------------------------------
+  // STEP 6: Persist with Compensating Rollback
+  // -------------------------------------------------------------------------
+  // We try to save the cart document to MongoDB.
+  // If the save fails (e.g. database disconnect, timeout, or disk error):
+  // We MUST NOT leave the product inventory permanently decremented!
+  // The catch block executes a "Compensating Transaction":
+  // It refunds the decremented stock back to the product before re-throwing the error.
+  try {
+    await cart.save();
+  } catch (saveError) {
+    // Compensating Rollback: refund decremented units back to warehouse inventory
+    await Product.updateOne(
+      { id: dto.productId },
+      { $inc: { stock: quantity } },
+    );
+    throw saveError;
+  }
 
-# 3. Product service layer & pagination utility
-git add backend/src/services/product.service.ts backend/src/utils/pagination.ts backend/src/controllers/product.controller.ts
-git commit -m "refactor(backend): extract product service and add pagination utility"
-
-# 4. Frontend lockfile (if applicable)
-git add frontend/package-lock.json
-git commit -m "chore(frontend): update package lockfile"
+  // Convert the Mongoose document to a clean DTO and return to controller.
+  return this.toSummaryDto(userId, cart.toObject());
+}
 ```
 
-### Option 2: Single Combined Commit
-```bash
-git add .
-git commit -m "feat(backend): configure cors and extract product service layer"
-```
-
 ---
 
-## 7. Architectural Blind Spots & Open Question Marks
+## 2. Remove from Cart (`removeItem`)
 
-Key architectural edge cases and design decisions to be aware of throughout development:
+```typescript
+/**
+ * Removes a specific product line-item entirely from the user's shopping cart
+ * and restores all held units back to catalog inventory.
+ *
+ * Core Responsibilities:
+ * 1. Find user's cart; verify the cart and the requested item exist.
+ * 2. Read the held quantity of that item.
+ * 3. Atomically refund the held quantity back to the product's inventory.
+ * 4. Remove the item from the cart array using `.splice()`.
+ * 5. Recalculate global cart totals.
+ * 6. Persist changes with a compensating rollback (re-decrement if save fails).
+ *
+ * @param userId - Unique ID of the authenticated user.
+ * @param productId - Numeric ID of the product line-item to remove.
+ * @returns CartSummaryDto - Updated cart summary reflecting the removal.
+ */
+async removeItem(userId: number, productId: number): Promise<CartSummaryDto> {
+  // -------------------------------------------------------------------------
+  // STEP 1: Find Active Cart
+  // -------------------------------------------------------------------------
+  // Look up the user's cart document. If no cart exists, throw 404 Not Found.
+  const cart = await Cart.findOne({ userId });
+  if (!cart) {
+    throw new NotFoundError("Cart not found");
+  }
 
-1. **The "Ghost Reservation" Problem (Cart Abandonment):**
-   - *Risk:* Decrementing stock immediately on "Add to Cart" means a user who adds the last items and abandons the tab locks out other customers indefinitely.
-   - *Decision:* Simple hold for now; TTL-based stock release or reserve-at-checkout can be an advanced feature.
+  // -------------------------------------------------------------------------
+  // STEP 2: Find Line Item Index in Cart
+  // -------------------------------------------------------------------------
+  // Locate the index of the product inside `cart.items`.
+  const itemIndex = cart.items.findIndex(
+    (item) => item.productId === productId,
+  );
 
-2. **The Numeric `id` Race Condition (Signup Collision):**
-   - *Risk:* Computing `lastUser.id + 1` is vulnerable to duplicate key collisions under simultaneous registrations.
-   - *Decision:* Acceptable for seed/learning compatibility; in production, rely on MongoDB's native `_id: ObjectId` or atomic counters.
+  // If the product is not in the user's cart, throw 404 Not Found.
+  if (itemIndex === -1) {
+    throw new NotFoundError("Item not found in cart");
+  }
 
-3. **JWT Expiration & Mid-Shopping 401s:**
-   - *Risk:* Tokens expire in 2 hours. If a user acts after 2 hours, requests will fail with 401.
-   - *Decision:* Angular HTTP interceptor will catch 401, clear storage, redirect to login, and show an informative toast.
+  // -------------------------------------------------------------------------
+  // STEP 3: Read Held Units & Atomically Restore Inventory Stock
+  // -------------------------------------------------------------------------
+  // Get the exact number of units this user had reserved in their cart (e.g. 3 units).
+  const item = cart.items[itemIndex];
+  const releasedQuantity = item.quantity;
 
-4. **Real-Time Stock Updates Across Different Users:**
-   - *Risk:* User A buying the last item won't automatically turn User B's stock badge red without a page refresh or polling.
-   - *Decision:* Standard HTTP first; WebSocket (Socket.IO) broadcasting can be introduced as deliberate practice under `docs/GAPS.md`.
+  // Restore inventory: increment warehouse stock by `releasedQuantity`.
+  // Uses atomic `$inc` so no stock is lost or corrupted.
+  await Product.updateOne(
+    { id: productId },
+    { $inc: { stock: releasedQuantity } },
+  );
 
-5. **Multi-Tab State Synchronization:**
-   - *Risk:* Angular Signals are stored in single-tab browser memory. Adding an item in Tab 1 won't reflect in Tab 2 without storage event listeners.
-   - *Decision:* Standard single-tab memory model for initial milestone delivery.
+  // -------------------------------------------------------------------------
+  // STEP 4: Remove Line Item from Cart Array
+  // -------------------------------------------------------------------------
+  // `.splice(itemIndex, 1)` deletes exactly 1 element at the found index.
+  cart.items.splice(itemIndex, 1);
 
-6. **The "Human Router" Context Drift Risk:**
-   - *Risk:* Worker Agent modifying interfaces locally in `backend/` without updating `shared/` causes split-brain drift.
-   - *Decision:* Golden rule: `shared/` is the single source of truth. Contract updates must be finalized in `shared/` first before code is written.
+  // -------------------------------------------------------------------------
+  // STEP 5: Recalculate Global Cart Totals
+  // -------------------------------------------------------------------------
+  // Since an item was deleted, totalQuantity, subtotal, tax, and grandTotal
+  // must be recomputed using the remaining items.
+  const totals = calculateCartTotals(cart.items);
+  cart.totalQuantity = totals.totalQuantity;
+  cart.subtotal = totals.subtotal;
+  cart.tax = totals.tax;
+  cart.grandTotal = totals.grandTotal;
 
----
+  // -------------------------------------------------------------------------
+  // STEP 6: Save Cart with Compensating Rollback
+  // -------------------------------------------------------------------------
+  // Attempt to save the updated cart.
+  // If `cart.save()` fails:
+  // Since we already refunded the stock in Step 3, we must undo that refund
+  // by re-decrementing stock (`$inc: -releasedQuantity`) so inventory stays balanced.
+  try {
+    await cart.save();
+  } catch (saveError) {
+    // Compensating Rollback: re-claim stock if cart save fails
+    await Product.updateOne(
+      { id: productId },
+      { $inc: { stock: -releasedQuantity } },
+    );
+    throw saveError;
+  }
 
-## 8. The Human-Router Guide: What You Must Know When Commanding AI to Write Tests
-
-As the Lead Engineer / Human Router, commanding an AI to write tests requires understanding the failure modes of AI code generation. Left unguided, AI tends to write **"vanity tests"** (happy paths and 100% mocked tests that prove nothing).
-
-Here is the full-stack engineering mental model and checklist you must possess to direct AI effectively:
-
----
-
-### Part 1: The Core Psychology & Traps of AI-Generated Tests
-
-1. **The "Happy-Path" Bias:**
-   - *AI Tendency:* AI naturally writes tests for valid inputs only (`200 OK`).
-   - *Your Job:* **Explicitly dictate the negative cases.** Force the AI to test missing fields, malformed IDs, expired JWTs, out-of-stock clicks, and network drops.
-
-2. **The "Mirage Test" Trap (Over-Mocking):**
-   - *AI Tendency:* Mocking the controller, the service, and the database so heavily that the test passes, but the real app crashes on launch.
-   - *Your Job:* Enforce real boundaries:
-     - In **Backend**: Use `supertest(app)` against a real test database (or MongoDB instance) so routes, middleware, and queries actually execute.
-     - In **Frontend**: Test dumb components with real DOM fixtures, and test services with `HttpTestingController` (only mock the raw HTTP wire).
-
-3. **The "Tautology" Assertion Trap:**
-   - *AI Tendency:* Writing assertions where the expected output is derived from the function itself (`expect(fn(x)).toBe(fn(x))`).
-   - *Your Job:* Insist on literal, hardcoded expected values (`expect(res.body.data).toHaveLength(10)`, `expect(priceText).toBe('$499.99')`).
-
-4. **Testing Implementation Details vs. User Behavior:**
-   - *AI Tendency:* Testing internal private variables or specific Tailwind CSS utility classes (`.bg-emerald-100`).
-   - *Your Job:* Enforce testing **behavior and contracts**:
-     - *Bad:* Asserting class name `text-xs font-semibold`.
-     - *Good:* Asserting text content contains `"Only 3 left!"` and button has `disabled` attribute.
-
----
-
-### Part 2: What You Must Know in Backend (Node.js + Express + Vitest)
-
-| Technical Concept | What You Must Know When Commanding AI | Red Flag If AI Does This |
-| :--- | :--- | :--- |
-| **Server Lifecycle (`app.listen` vs `supertest`)** | `supertest` takes the raw Express `app` and simulates HTTP requests in memory. The app must NOT call `app.listen(port)` during tests, or port collision errors (`EADDRINUSE`) will occur. | AI imports `app` and tests fail with port collision or tests hang. |
-| **Database Connections & Teardown** | Database connections must be explicitly opened in `beforeAll()` and closed in `afterAll()`. If unclosed, Vitest worker threads hang indefinitely. | Tests pass, but Vitest refuses to exit. |
-| **Data Pollution Across Tests** | Tests share the database state. If Test 1 mutates or deletes item `id: 1`, Test 2 might fail because item `id: 1` is gone. | Tests pass when run individually, but fail when run together. |
-| **Security & Leak Invariants** | You must instruct AI to assert that sensitive fields (`password`, salt, internal tokens) are `undefined` on all returned JSON user objects. | AI only asserts `res.status === 200` without inspecting body for credential leaks. |
-| **Boundary Clamping** | Backend must handle bad client queries (`page=-5`, `limit=99999`). AI must assert that `limit` is clamped to `MAX_LIMIT` and `page` defaults to `1`. | AI only tests `page=1&limit=10`. |
-
----
-
-### Part 3: What You Must Know in Frontend (Angular 22 Signals + Vitest)
-
-| Technical Concept | What You Must Know When Commanding AI | Red Flag If AI Does This |
-| :--- | :--- | :--- |
-| **Signal Inputs (`input.required<T>()`)** | Modern Angular Signal inputs are read-only functions. You cannot write `component.product = mock`. You **must** use `fixture.componentRef.setInput('product', mock)`. | AI writes legacy `@Input()` assignment `component.product = ...` causing runtime errors. |
-| **Change Detection Timing (`fixture.detectChanges()`)** | Angular does NOT automatically re-render the DOM when signal inputs change in tests. You **must** call `fixture.detectChanges()` after every `setInput()` before inspecting DOM elements. | AI writes assertions immediately after `setInput`, resulting in false failures. |
-| **Signal Outputs (`output<T>()`)** | Modern `output()` is tested by subscribing to the output stream before triggering the action: `component.addToCart.subscribe(val => id = val)`. | AI uses legacy EventEmitter mocks or attempts to call non-existent methods. |
-| **HTTP Testing (`HttpTestingController`)** | When testing services, Angular doesn't make real network calls. The test flow is: (1) Trigger service call $\rightarrow$ (2) `expectOne(url)` $\rightarrow$ (3) `flush(mockData)` $\rightarrow$ (4) Assert signal value $\rightarrow$ (5) `httpTestingController.verify()`. | AI attempts to use `fetch` mocks or allows requests to escape to real servers. |
-| **OnPush Change Detection** | Components with `ChangeDetectionStrategy.OnPush` require explicit fixture change detection cycles in tests. | AI tests pass with default change detection but fail on OnPush components. |
-
----
-
-### Part 4: The 4-Part Prompt Formula for AI Testing
-
-Whenever you command an AI to write tests, structure your prompt using this exact 4-part formula:
-
-```text
-1. TARGET & TEST TYPE:
-   "Write an [isolated component unit test | integration API test] for [FilePath] using Vitest."
-
-2. CONSTRAINTS & ISOLATION:
-   "Use real [TestBed fixture | supertest(app) with local MongoDB]. Do NOT mock [key business logic]."
-
-3. TEST MATRIX (Happy + Negative + Boundary):
-   - Happy Path: [Exact action -> expected HTTP status & exact DTO schema]
-   - Negative Path: [Unauthenticated/missing token -> expected 401]
-   - Negative Path: [Invalid param / non-existent ID -> expected 400 / 404]
-   - Boundary Case: [Stock === 0 -> assert button disabled and output swallowed]
-   - Boundary Case: [Query param limit=1000 -> clamped to 100]
-
-4. VERIFICATION COMMAND:
-   "Verify by running [npm test command] and confirm 0 errors."
+  // Return the updated, serialized CartSummaryDto.
+  return this.toSummaryDto(userId, cart.toObject());
+}
 ```

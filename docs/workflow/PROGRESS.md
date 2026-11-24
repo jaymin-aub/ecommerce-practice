@@ -13,27 +13,27 @@ This document tracks the **active milestone's in-depth, step-by-step execution p
 
 ### 1. Human Gatekeeping & Architectural Decisions
 - [x] Milestone 3 verified and completed (74 automated tests passing, route-based auth, session restore, zero-flash app initializer).
-- [ ] **Atomic Concurrency Invariant (Non-Negotiable):** Never use read-modify-save (`find` + `save`) for inventory mutations. Always use atomic MongoDB operators (`Product.findOneAndUpdate({ id: productId, stock: { $gte: quantity } }, { $inc: { stock: -quantity } })`).
-- [ ] **Cart Data Model:** Dedicated `Cart` collection mapping `userId: number` (unique) to an array of items (`productId`, `title`, `price`, `thumbnail`, `quantity`, `itemTotal`) with totals (`totalQuantity`, `subtotal`, `tax`, `grandTotal`).
-- [ ] **Line-Item Removal & Stock Restoration:** Removing a line item (`DELETE /api/cart/items/:id`) or decreasing quantity (`PATCH quantity < current`) atomically restores inventory stock (`Product.updateOne({ id: productId }, { $inc: { stock: releasedQuantity } })`).
-- [ ] **Clear Cart / Checkout (`DELETE /api/cart`):** Finalizes transaction and resets user's cart without refunding stock (stock was already allocated on addition).
-- [ ] **Price Integrity:** Snapshot price stored at reservation time; rounding strictly formatted to 2 decimals using standard helper.
+- [x] **Atomic Concurrency Invariant (Non-Negotiable):** Never use read-modify-save (`find` + `save`) for inventory mutations. Always use atomic MongoDB operators (`Product.findOneAndUpdate({ id: productId, stock: { $gte: quantity } }, { $inc: { stock: -quantity } })`).
+- [x] **Cart Data Model:** Dedicated `Cart` collection mapping `userId: number` (unique) to an array of items (`productId`, `title`, `price`, `thumbnail`, `quantity`, `itemTotal`) with totals (`totalQuantity`, `subtotal`, `tax`, `grandTotal`).
+- [x] **Line-Item Removal & Stock Restoration:** Removing a line item (`DELETE /api/cart/items/:id`) or decreasing quantity (`PATCH quantity < current`) atomically restores inventory stock (`Product.updateOne({ id: productId }, { $inc: { stock: releasedQuantity } })`).
+- [x] **Clear Cart / Checkout (`DELETE /api/cart`):** Finalizes transaction and resets user's cart without refunding stock (stock was already allocated on addition).
+- [x] **Price Integrity:** Snapshot price stored at reservation time; rounding strictly formatted to 2 decimals using standard helper.
 - [ ] **Frontend Signals Synchronization:** Single-source `CartService` with reactive signals (`items`, `totalQuantity`, `subtotal`, `tax`, `grandTotal`) driving the top navbar badge, product card stock counts, and slide-out cart drawer simultaneously.
 
 ---
 
 ### 2. Dependency Order
 ```
-1. Backend Cart Model, Schemas & Atomic Service Operations [Task-4.1] (Ready for Dispatch)
+1. Backend Cart Model, Schemas & Atomic Service Operations [Task-4.1] (Completed)
    │
    ▼
-2. Backend Cart Controller, Protected Routes & Supertest Suite [Task-4.2] (Blocked by Task-4.1)
+2. Backend Cart Controller, Protected Routes & Supertest Suite [Task-4.2] (Completed)
    │
    ▼
-3. Adversarial Concurrency Test Suite (Parallel Race Conditions) [Task-4.3] (Blocked by Task-4.2)
+3. Adversarial Concurrency Test Suite (Parallel Race Conditions) [Task-4.3] (Completed)
    │
    ▼
-4. Frontend CartService with Signals & Atomic State Sync [Task-4.4] (Blocked by Task-4.3)
+4. Frontend CartService with Signals & Atomic State Sync [Task-4.4] (Ready for Dispatch)
    │
    ▼
 5. Frontend Slide-Out Cart Drawer Component [Task-4.5] (Blocked by Task-4.4)
@@ -76,7 +76,7 @@ This document tracks the **active milestone's in-depth, step-by-step execution p
     - `clearCart(userId: number): Promise<CartSummaryDto>`:
       1. Clears cart items (checkout finalization).
 - **Acceptance Criteria:** CartService encapsulates all atomic stock mutations and inventory compensation with zero direct controller DB queries.
-- **Status:** Ready for Dispatch
+- **Status:** Completed
 
 #### `[Task-4.2]` Backend: Cart Controller, Protected Routes & Supertest Suite
 - **Owner:** Worker Agent (Terminal 2)
@@ -103,7 +103,7 @@ This document tracks the **active milestone's in-depth, step-by-step execution p
     7. `DELETE /api/cart/items/:productId` removes line item and restores stock.
     8. `DELETE /api/cart` clears cart items.
 - **Acceptance Criteria:** Full 5-endpoint cart API operational, protected, and verified with 100% passing Supertest suite.
-- **Status:** Blocked by Task-4.1
+- **Status:** Completed
 
 #### `[Task-4.3]` Backend: Adversarial Concurrency Test Suite (Parallel Race Conditions)
 - **Owner:** Worker Agent (Terminal 2)
@@ -119,7 +119,7 @@ This document tracks the **active milestone's in-depth, step-by-step execution p
     4. Sum conservation invariant: `product.stock + Σ(units in all carts)` equals original seed quantity.
   - Parallel quantity adjustment race: 2 parallel increments for the last unit $\rightarrow$ exactly 1 succeeds.
 - **Acceptance Criteria:** Mathematical proof that inventory overselling and negative stock are impossible under race conditions.
-- **Status:** Blocked by Task-4.2
+- **Status:** Completed
 
 #### `[Task-4.4]` Frontend: `CartService` with Signals & Atomic State Sync
 - **Owner:** Worker Agent (Terminal 2)
@@ -151,7 +151,7 @@ This document tracks the **active milestone's in-depth, step-by-step execution p
     - `openDrawer(): void` / `closeDrawer(): void` / `toggleDrawer(): void`
   - Unit tests using `HttpTestingController` asserting signal transitions and CRUD flushes.
 - **Acceptance Criteria:** Centralized reactive cart state driving all UI components with zero manual subscriptions.
-- **Status:** Blocked by Task-4.3
+- **Status:** Ready for Dispatch
 
 #### `[Task-4.5]` Frontend: Slide-Out Cart Drawer Component
 - **Owner:** Worker Agent (Terminal 2)
