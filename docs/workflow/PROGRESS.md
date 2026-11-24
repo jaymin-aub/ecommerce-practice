@@ -33,10 +33,10 @@ This document tracks the **active milestone's in-depth, step-by-step execution p
 3. Adversarial Concurrency Test Suite (Parallel Race Conditions) [Task-4.3] (Completed)
    │
    ▼
-4. Frontend CartService with Signals & Atomic State Sync [Task-4.4] (Ready for Dispatch)
+4. Frontend CartService with Signals & Atomic State Sync [Task-4.4] (Completed)
    │
    ▼
-5. Frontend Slide-Out Cart Drawer Component [Task-4.5] (Blocked by Task-4.4)
+5. Frontend Slide-Out Cart Drawer Component [Task-4.5] (Ready for Dispatch)
    │
    ▼
 6. Navbar Cart Badge & Dynamic Catalog Card Stock Sync [Task-4.6] (Blocked by Task-4.5)
@@ -151,7 +151,7 @@ This document tracks the **active milestone's in-depth, step-by-step execution p
     - `openDrawer(): void` / `closeDrawer(): void` / `toggleDrawer(): void`
   - Unit tests using `HttpTestingController` asserting signal transitions and CRUD flushes.
 - **Acceptance Criteria:** Centralized reactive cart state driving all UI components with zero manual subscriptions.
-- **Status:** Ready for Dispatch
+- **Status:** Completed
 
 #### `[Task-4.5]` Frontend: Slide-Out Cart Drawer Component
 - **Owner:** Worker Agent (Terminal 2)
@@ -168,7 +168,7 @@ This document tracks the **active milestone's in-depth, step-by-step execution p
   - "Proceed to Checkout" button calling `cartService.clearCart()` with success confirmation.
   - Component tests verifying drawer open/close, quantity button clicks, item removal, and empty state rendering.
 - **Acceptance Criteria:** Accessible, responsive cart drawer allowing full cart interaction without page reloads.
-- **Status:** Blocked by Task-4.4
+- **Status:** Ready for Dispatch
 
 #### `[Task-4.6]` Frontend: Navbar Cart Badge & Dynamic Catalog Card Stock Sync
 - **Owner:** Worker Agent (Terminal 2)

@@ -560,7 +560,28 @@ A structured ledger capturing every key architectural and implementation decisio
   - *Rejected alternatives:* Unit testing services with mocked Mongoose models (mocked models cannot catch database storage engine race conditions).
 - **Code References:**
   - `backend/src/tests/cart.concurrency.test.ts#L1-L222` - 10-user simultaneous add and delta increment race condition tests.
-- **Git Commit:** `2b41517`
+- **Git Commit:** `a0129f0`
+
+#### [2026-11-24] Frontend: CartService with Signals & Atomic State Sync [Task-4.4]
+- **Actor:** Worker AI & Helper AI
+- **Context & What Was Achieved:**
+  - Implemented injectable `CartService` in `frontend/src/app/core/services/cart.service.ts` using Angular Signals:
+    - Private state signals: `#cart`, `#loading`, `#error`, `#isDrawerOpen`.
+    - Public readonly and computed views: `cart`, `items`, `totalQuantity`, `subtotal`, `tax`, `grandTotal`, `loading`, `error`, `isDrawerOpen`.
+    - Integrated slide-out drawer controls (`openDrawer`, `closeDrawer`, `toggleDrawer`).
+    - Implemented reactive HTTP methods communicating with `/api/cart`: `fetchCart()`, `addToCart()` (with automatic `openDrawer()` invocation), `updateQuantity()`, `removeItem()`, and `clearCart()`.
+    - Implemented type-safe error normalization mapping HTTP error responses to the `#error` signal.
+  - Authored comprehensive unit test suite in `frontend/src/app/core/services/cart.service.spec.ts` (14 passing tests) covering default states, drawer controls, CRUD HTTP operations, and backend error scenarios (e.g. 400 Insufficient stock).
+  - Total automated passing test count: **73 frontend tests across 12 test files + 52 backend tests across 6 test suites = 125 total passing automated tests.**
+- **Decision:**
+  Manage cart state and slide-out drawer visibility centrally within `CartService` using Angular computed signals derived from a single `#cart` source-of-truth signal, auto-triggering drawer opening upon adding an item.
+- **Rationale & Alternatives Considered:**
+  - *Why this choice:* Prevents state synchronization drift across the navbar cart badge, catalog product cards, and the cart drawer; eliminates manual RxJS subscriptions and memory leaks in components; guarantees zero-latency derived calculations (`totalQuantity`, `grandTotal`).
+  - *Rejected alternatives:* Component-level cart state; duplicate HTTP calls across multiple UI components; storing cart drawer open/closed state in component input/output props.
+- **Code References:**
+  - `frontend/src/app/core/services/cart.service.ts#L1-L150` - Signal declarations, drawer controls, and HTTP methods.
+  - `frontend/src/app/core/services/cart.service.spec.ts#L1-L240` - 14 unit test assertions using `HttpTestingController`.
+- **Git Commit:** `de67840`
 
 ---
 
