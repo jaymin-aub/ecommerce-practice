@@ -19,7 +19,22 @@ export const errorHandler = (
     // Handle specific Mongoose error types if thrown
     if (err.name === "ValidationError") {
       statusCode = 400;
-      message = err.message;
+      if ("errors" in (err as unknown as Record<string, unknown>)) {
+        const validationErrors = Object.values(
+          (err as unknown as { errors: Record<string, { message: string }> }).errors,
+        ).map((e) => {
+          let msg = e.message || "Validation failed";
+          // Strip internal Mongoose artifacts like "User validation failed: " or "Path `...`"
+          msg = msg.replace(/^[^:]+ validation failed:\s*/i, "");
+          msg = msg.replace(/^Path `([^`]+)` is required\./i, "$1 is required.");
+          return msg.trim();
+        });
+        message = validationErrors.join(", ") || "Validation failed";
+      } else {
+        message =
+          err.message.replace(/^[^:]+ validation failed:\s*/i, "").trim() ||
+          "Validation failed";
+      }
     } else if (err.name === "CastError") {
       statusCode = 400;
       message = "Invalid ID or data format";

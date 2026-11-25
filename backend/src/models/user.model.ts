@@ -57,11 +57,9 @@ const userSchema = new Schema<UserModelType>({
   },
   age: {
     type: Number,
-    required: true,
   },
   gender: {
     type: String,
-    required: true,
   },
   email: {
     type: String,

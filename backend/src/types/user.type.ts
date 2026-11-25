@@ -15,8 +15,8 @@ export type UserModelType = {
   id: number;
   firstName: string;
   lastName: string;
-  age: number;
-  gender: string;
+  age?: number;
+  gender?: string;
   email: string;
   password: string;
   username: string;
