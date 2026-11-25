@@ -602,7 +602,39 @@ A structured ledger capturing every key architectural and implementation decisio
   - `frontend/src/app/features/cart/cart-drawer/cart-drawer.component.ts#L1-L50` - Cart drawer component binding directly to `CartService`.
   - `frontend/src/app/features/cart/cart-drawer/cart-drawer.component.html#L1-L120` - Drawer markup with backdrop, header, empty state, items loop, and summary footer.
   - `frontend/src/app/features/cart/cart-drawer/cart-drawer.component.spec.ts#L1-L180` - 9 unit tests for drawer interactions and reactive state.
-- **Git Commit:** `9c24e51`
+- **Git Commit:** `215499e`
+
+#### [2026-11-25] Frontend: Navbar Cart Badge & Dynamic Catalog Card Stock Sync [Task-4.6]
+- **Actor:** Worker AI & Helper AI
+- **Context & What Was Achieved:**
+  - Implemented global cart drawer mounting and boot restoration in `App` (`app.ts`, `app.html`, `app.spec.ts`):
+    - Added `<app-cart-drawer />` inside root layout.
+    - Added `ngOnInit()` in `App` invoking `void this.cartService.fetchCart()` on boot if `authService.isLoggedIn()` is true.
+  - Updated `NavbarComponent` (`navbar.component.ts`, `navbar.component.html`, `navbar.component.spec.ts`):
+    - Replaced dummy counter with `readonly totalQuantity = this.cartService.totalQuantity;`.
+    - Bound cart icon button click to `cartService.openDrawer()`.
+    - Added reactive badge rendering counter only when `totalQuantity() > 0` with dynamic ARIA labels.
+  - Updated `CatalogComponent` (`catalog.component.ts`) & authored unit test suite (`catalog.component.spec.ts`):
+    - Added guest authentication check on `onAddToCart`: unauthenticated guests are redirected to `/login`.
+    - Authenticated users trigger `void this.cartService.addToCart(productId)` and `this.productService.decrementStock(productId)`.
+    - Added `decrementStock` and `restoreStock` methods with zero-boundary guards in `ProductService` (`product.service.ts` & `product.service.spec.ts`).
+  - Total automated passing test count: **102 frontend unit tests across 15 test suites + 52 backend tests across 6 test suites = 154 total passing automated tests.**
+- **Decision:**
+  Mount `CartDrawerComponent` in the root app shell for application-wide availability, synchronize the top navigation cart badge directly with `cartService.totalQuantity` computed signal, and optimistically decrement catalog inventory via `productService.decrementStock` upon user action to provide instantaneous UI updates.
+- **Rationale & Alternatives Considered:**
+  - *Why this choice:* Prevents manual subscription overhead and stale badge counts; avoids redundant HTTP GET queries when adding items; ensures clear guest interception before cart mutation; delivers immediate visual feedback on product card badges.
+  - *Rejected alternatives:* Polling cart count from server; re-fetching entire product catalog on every cart addition; managing cart drawer independently in route components.
+- **Code References:**
+  - `frontend/src/app/app.ts#L1-L24` - Root component injecting AuthService and CartService for session cart restoration.
+  - `frontend/src/app/app.html#L1-L12` - Root template hosting global `<app-cart-drawer />`.
+  - `frontend/src/app/app.spec.ts#L1-L95` - Unit tests for root shell mounting and boot cart fetch.
+  - `frontend/src/app/layout/navbar/navbar.component.ts#L1-L20` - Reactive navbar binding to cart signals.
+  - `frontend/src/app/layout/navbar/navbar.component.html#L50-L75` - Cart button, dynamic badge, and ARIA attributes.
+  - `frontend/src/app/layout/navbar/navbar.component.spec.ts#L1-L120` - Tests for cart badge and drawer open triggers.
+  - `frontend/src/app/features/catalog/catalog.component.ts#L1-L40` - Guest interception and cart dispatch with stock decrement.
+  - `frontend/src/app/features/catalog/catalog.component.spec.ts#L1-L125` - 8 unit tests for catalog interactions and auth guards.
+  - `frontend/src/app/core/services/product.service.ts#L59-L74` - In-memory stock manipulation helpers with zero guards.
+- **Git Commit:** `6978dbf`
 
 ---
 

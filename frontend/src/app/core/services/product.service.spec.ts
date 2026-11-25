@@ -98,4 +98,33 @@ describe('ProductService', () => {
     expect(service.error()).toContain('Internal Server Error');
     expect(service.products()).toEqual([]);
   });
+
+  it('should decrement stock correctly and prevent negative stock', async () => {
+    const fetchPromise = service.fetchProducts(1, 10);
+    const req = httpMock.expectOne(`${API_BASE_URL}/products?page=1&limit=10`);
+    req.flush({ data: [{ ...mockProduct, stock: 2 }], pagination: mockPagination });
+    await fetchPromise;
+
+    expect(service.products()[0].stock).toBe(2);
+
+    service.decrementStock(1, 1);
+    expect(service.products()[0].stock).toBe(1);
+
+    service.decrementStock(1, 1);
+    expect(service.products()[0].stock).toBe(0);
+
+    // Boundary check: cannot drop below 0
+    service.decrementStock(1, 1);
+    expect(service.products()[0].stock).toBe(0);
+  });
+
+  it('should restore stock correctly', async () => {
+    const fetchPromise = service.fetchProducts(1, 10);
+    const req = httpMock.expectOne(`${API_BASE_URL}/products?page=1&limit=10`);
+    req.flush({ data: [{ ...mockProduct, stock: 1 }], pagination: mockPagination });
+    await fetchPromise;
+
+    service.restoreStock(1, 3);
+    expect(service.products()[0].stock).toBe(4);
+  });
 });

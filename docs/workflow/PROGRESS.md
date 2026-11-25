@@ -189,7 +189,7 @@ This document tracks the **active milestone's in-depth, step-by-step execution p
     - Render `<app-cart-drawer />` inside root shell so it can be opened from any route.
     - Fetch active user cart on boot if authenticated.
 - **Acceptance Criteria:** Seamless real-time reactivity across catalog cards, navbar badge, and cart drawer.
-- **Status:** Ready for Dispatch
+- **Status:** Completed
 
 #### `[Task-4.7]` Full-Stack Milestone 4 Verification & Audit Gate
 - **Owner:** Human Router & Worker Agent (Terminal 2)
@@ -207,7 +207,7 @@ This document tracks the **active milestone's in-depth, step-by-step execution p
     7. Click Remove: line item removed, full stock restored to product card.
     8. Add item again, refresh browser (F5): cart and session persist seamlessly from MongoDB.
 - **Acceptance Criteria:** Zero compile errors, zero test failures, zero race conditions, and complete inventory integrity verified.
-- **Status:** Blocked by Task-4.6
+- **Status:** Ready for Dispatch
 
 ---
 

@@ -3,6 +3,7 @@ import { signal, WritableSignal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { NavbarComponent } from './navbar.component';
 import { AuthService } from '../../core/services/auth.service';
+import { CartService } from '../../core/services/cart.service';
 import type { UserResponseDto } from '@shared';
 
 describe('NavbarComponent', () => {
@@ -11,6 +12,11 @@ describe('NavbarComponent', () => {
 
   let mockIsLoggedIn: WritableSignal<boolean>;
   let mockCurrentUser: WritableSignal<UserResponseDto | null>;
+  let mockTotalQuantity: WritableSignal<number>;
+  let mockCartService: {
+    totalQuantity: WritableSignal<number>;
+    openDrawer: ReturnType<typeof vi.fn>;
+  };
   let mockAuthService: {
     isLoggedIn: () => boolean;
     currentUser: () => UserResponseDto | null;
@@ -20,6 +26,7 @@ describe('NavbarComponent', () => {
   beforeEach(() => {
     mockIsLoggedIn = signal(false);
     mockCurrentUser = signal<UserResponseDto | null>(null);
+    mockTotalQuantity = signal(0);
 
     mockAuthService = {
       isLoggedIn: mockIsLoggedIn,
@@ -27,9 +34,18 @@ describe('NavbarComponent', () => {
       logout: vi.fn(),
     };
 
+    mockCartService = {
+      totalQuantity: mockTotalQuantity,
+      openDrawer: vi.fn(),
+    };
+
     TestBed.configureTestingModule({
       imports: [NavbarComponent],
-      providers: [provideRouter([]), { provide: AuthService, useValue: mockAuthService }],
+      providers: [
+        provideRouter([]),
+        { provide: AuthService, useValue: mockAuthService },
+        { provide: CartService, useValue: mockCartService },
+      ],
     });
 
     fixture = TestBed.createComponent(NavbarComponent);
@@ -76,5 +92,37 @@ describe('NavbarComponent', () => {
 
     signOutBtn?.click();
     expect(mockAuthService.logout).toHaveBeenCalledTimes(1);
+  });
+
+  it('should call cartService.openDrawer() when cart icon button is clicked', () => {
+    const cartButton: HTMLButtonElement | null = fixture.nativeElement.querySelector(
+      'button[aria-label="View shopping cart"]',
+    );
+    expect(cartButton).toBeTruthy();
+
+    cartButton?.click();
+    expect(mockCartService.openDrawer).toHaveBeenCalledTimes(1);
+  });
+
+  it('should not render cart badge when totalQuantity is 0', () => {
+    mockTotalQuantity.set(0);
+    fixture.detectChanges();
+
+    const badge = fixture.nativeElement.querySelector('button span.bg-indigo-600');
+    expect(badge).toBeNull();
+  });
+
+  it('should render cart badge and update aria-label when totalQuantity > 0', () => {
+    mockTotalQuantity.set(3);
+    fixture.detectChanges();
+
+    const badge = fixture.nativeElement.querySelector('button span.bg-indigo-600');
+    expect(badge).toBeTruthy();
+    expect(badge?.textContent.trim()).toBe('3');
+
+    const cartButton: HTMLButtonElement | null = fixture.nativeElement.querySelector(
+      'button[aria-label="View shopping cart, 3 items"]',
+    );
+    expect(cartButton).toBeTruthy();
   });
 });

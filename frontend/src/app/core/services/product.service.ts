@@ -57,4 +57,20 @@ export class ProductService {
       this.#loading.set(false);
     }
   }
+
+  decrementStock(productId: number, amount: number = 1): void {
+    this.#products.update((products) =>
+      products.map((p) =>
+        p.id === productId ? { ...p, stock: Math.max(0, p.stock - amount) } : p,
+      ),
+    );
+  }
+
+  restoreStock(productId: number, amount: number = 1): void {
+    this.#products.update((products) =>
+      products.map((p) =>
+        p.id === productId ? { ...p, stock: p.stock + amount } : p,
+      ),
+    );
+  }
 }

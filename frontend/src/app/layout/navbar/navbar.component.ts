@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
+import { CartService } from '../../core/services/cart.service';
 import { ButtonComponent } from '../../shared';
 
 @Component({
@@ -12,6 +13,7 @@ import { ButtonComponent } from '../../shared';
 })
 export class NavbarComponent {
   readonly authService = inject(AuthService);
+  readonly cartService = inject(CartService);
 
-  readonly cartCount = signal<number>(0);
+  readonly totalQuantity = this.cartService.totalQuantity;
 }
