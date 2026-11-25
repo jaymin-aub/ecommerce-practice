@@ -30,8 +30,11 @@ describe('CatalogComponent', () => {
     isLoggedIn: WritableSignal<boolean>;
   };
 
+  let mockCartError: WritableSignal<string | null>;
+
   let mockCartService: {
     addToCart: ReturnType<typeof vi.fn>;
+    error: WritableSignal<string | null>;
   };
 
   let mockRouter: {
@@ -57,6 +60,7 @@ describe('CatalogComponent', () => {
     mockLoading = signal<boolean>(false);
     mockError = signal<string | null>(null);
     mockIsLoggedIn = signal<boolean>(false);
+    mockCartError = signal<string | null>(null);
 
     mockProductService = {
       products: mockProducts,
@@ -72,7 +76,8 @@ describe('CatalogComponent', () => {
     };
 
     mockCartService = {
-      addToCart: vi.fn().mockResolvedValue(undefined),
+      addToCart: vi.fn().mockResolvedValue(true),
+      error: mockCartError,
     };
 
     mockRouter = {
@@ -104,24 +109,38 @@ describe('CatalogComponent', () => {
     expect(mockProductService.fetchProducts).toHaveBeenCalledWith(3, 10);
   });
 
-  it('should redirect unauthenticated guest to /login when onAddToCart is invoked', () => {
+  it('should redirect unauthenticated guest to /login when onAddToCart is invoked', async () => {
     mockIsLoggedIn.set(false);
 
-    component.onAddToCart(101);
+    await component.onAddToCart(101);
 
     expect(mockRouter.navigate).toHaveBeenCalledWith(['/login']);
     expect(mockCartService.addToCart).not.toHaveBeenCalled();
     expect(mockProductService.decrementStock).not.toHaveBeenCalled();
   });
 
-  it('should call cartService.addToCart and decrementStock when authenticated user adds to cart', () => {
+  it('should call cartService.addToCart and decrementStock when authenticated user adds to cart successfully', async () => {
     mockIsLoggedIn.set(true);
+    mockCartService.addToCart.mockResolvedValue(true);
 
-    component.onAddToCart(101);
+    await component.onAddToCart(101);
 
     expect(mockCartService.addToCart).toHaveBeenCalledWith(101);
     expect(mockProductService.decrementStock).toHaveBeenCalledWith(101);
+    expect(mockProductService.fetchProducts).toHaveBeenCalledTimes(1); // from ngOnInit
     expect(mockRouter.navigate).not.toHaveBeenCalled();
+  });
+
+  it('should re-sync catalog and NOT decrement stock when addToCart returns false', async () => {
+    mockIsLoggedIn.set(true);
+    mockCartService.addToCart.mockResolvedValue(false);
+    mockPagination.set({ page: 2, limit: 10, total: 30, totalPages: 3 });
+
+    await component.onAddToCart(101);
+
+    expect(mockCartService.addToCart).toHaveBeenCalledWith(101);
+    expect(mockProductService.decrementStock).not.toHaveBeenCalled();
+    expect(mockProductService.fetchProducts).toHaveBeenCalledWith(2, 10);
   });
 
   it('should render skeleton cards when loading signal is true', () => {
@@ -156,5 +175,14 @@ describe('CatalogComponent', () => {
     const alert = fixture.nativeElement.querySelector('app-alert');
     expect(alert).toBeTruthy();
     expect(fixture.nativeElement.textContent).toContain('Failed to connect to catalog API');
+  });
+
+  it('should render cart error alert banner when cartService error signal is non-null', () => {
+    mockCartError.set('Sorry, "Wireless Headphones" is out of stock.');
+    fixture.detectChanges();
+
+    const alerts = fixture.nativeElement.querySelectorAll('app-alert');
+    expect(alerts.length).toBe(1);
+    expect(fixture.nativeElement.textContent).toContain('Sorry, "Wireless Headphones" is out of stock.');
   });
 });

@@ -29,13 +29,18 @@ export class CatalogComponent implements OnInit {
     void this.productService.fetchProducts(page, 10);
   }
 
-  onAddToCart(productId: number): void {
+  async onAddToCart(productId: number): Promise<void> {
     if (!this.authService.isLoggedIn()) {
       void this.router.navigate(['/login']);
       return;
     }
 
-    void this.cartService.addToCart(productId);
-    this.productService.decrementStock(productId);
+    const added = await this.cartService.addToCart(productId);
+    if (added) {
+      this.productService.decrementStock(productId);
+    } else {
+      const currentPage = this.productService.pagination()?.page ?? 1;
+      void this.productService.fetchProducts(currentPage, 10);
+    }
   }
 }

@@ -125,7 +125,7 @@ describe('CartService', () => {
   });
 
   describe('addToCart', () => {
-    it('should post item to cart, update cart signal, and automatically open drawer', async () => {
+    it('should post item to cart, update cart signal, automatically open drawer, and return true', async () => {
       expect(service.isDrawerOpen()).toBe(false);
 
       const addPromise = service.addToCart(101, 2);
@@ -142,15 +142,16 @@ describe('CartService', () => {
         data: mockCart,
       });
 
-      await addPromise;
+      const result = await addPromise;
 
+      expect(result).toBe(true);
       expect(service.loading()).toBe(false);
       expect(service.cart()).toEqual(mockCart);
       expect(service.totalQuantity()).toBe(2);
       expect(service.isDrawerOpen()).toBe(true);
     });
 
-    it('should capture backend error (e.g. Insufficient stock) on addToCart failure', async () => {
+    it('should capture backend error on addToCart failure and return false', async () => {
       const addPromise = service.addToCart(101, 50);
 
       const req = httpMock.expectOne(`${API_BASE_URL}/cart/items`);
@@ -159,8 +160,9 @@ describe('CartService', () => {
         { status: 400, statusText: 'Bad Request' },
       );
 
-      await addPromise;
+      const result = await addPromise;
 
+      expect(result).toBe(false);
       expect(service.loading()).toBe(false);
       expect(service.error()).toBe('Insufficient stock available');
     });

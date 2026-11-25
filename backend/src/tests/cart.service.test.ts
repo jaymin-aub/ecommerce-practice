@@ -118,7 +118,7 @@ describe("CartService - Atomic Inventory & Cart Operations", () => {
           productId: TEST_PRODUCT_ID,
           quantity: INITIAL_STOCK + 5,
         }),
-      ).rejects.toThrow(BadRequestError);
+      ).rejects.toThrow(/Sorry,.*(out of stock|available)/);
 
       // Verify stock was not mutated
       const product = await Product.findOne({ id: TEST_PRODUCT_ID }).lean();

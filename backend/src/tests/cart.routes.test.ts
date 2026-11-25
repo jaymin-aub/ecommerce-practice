@@ -168,7 +168,7 @@ describe("Cart Routes Integration Tests (/api/cart)", () => {
   });
 
   describe("e) Out of Stock Guard", () => {
-    it("POST /api/cart/items exceeding available stock should return 400 with 'Insufficient stock available'", async () => {
+    it("POST /api/cart/items exceeding available stock should return 400 with descriptive error", async () => {
       const res = await request(app)
         .post("/api/cart/items")
         .set("Authorization", `Bearer ${authToken}`)
@@ -176,7 +176,7 @@ describe("Cart Routes Integration Tests (/api/cart)", () => {
 
       expect(res.status).toBe(400);
       expect(res.body.success).toBe(false);
-      expect(res.body.message).toBe("Insufficient stock available");
+      expect(res.body.message).toMatch(/Sorry,.*(out of stock|available)/);
 
       // Verify stock remains completely untouched
       const product = await Product.findOne({ id: TEST_PRODUCT_ID }).lean();

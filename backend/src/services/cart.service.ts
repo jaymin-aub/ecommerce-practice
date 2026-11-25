@@ -69,7 +69,11 @@ export class CartService {
       if (!exists) {
         throw new NotFoundError("Product not found");
       }
-      throw new BadRequestError("Insufficient stock available");
+      const errorMessage =
+        exists.stock === 0
+          ? `Sorry, "${exists.title}" is out of stock.`
+          : `Sorry, only ${exists.stock} of "${exists.title}" available.`;
+      throw new BadRequestError(errorMessage);
     }
 
     // Upsert into user cart

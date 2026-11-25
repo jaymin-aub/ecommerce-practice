@@ -1,7 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal, WritableSignal } from '@angular/core';
+import { Router } from '@angular/router';
 import { CartDrawerComponent } from './cart-drawer.component';
 import { CartService } from '../../../core/services/cart.service';
+import { AuthService } from '../../../core/services/auth.service';
 import type { CartItemDto } from '@shared';
 
 describe('CartDrawerComponent', () => {
@@ -16,6 +18,7 @@ describe('CartDrawerComponent', () => {
   let mockGrandTotal: WritableSignal<number>;
   let mockLoading: WritableSignal<boolean>;
   let mockError: WritableSignal<string | null>;
+  let mockIsLoggedIn: WritableSignal<boolean>;
 
   let mockCartService: {
     isDrawerOpen: () => boolean;
@@ -31,6 +34,14 @@ describe('CartDrawerComponent', () => {
     updateQuantity: ReturnType<typeof vi.fn>;
     removeItem: ReturnType<typeof vi.fn>;
     clearCart: ReturnType<typeof vi.fn>;
+  };
+
+  let mockAuthService: {
+    isLoggedIn: WritableSignal<boolean>;
+  };
+
+  let mockRouter: {
+    navigate: ReturnType<typeof vi.fn>;
   };
 
   const sampleItems: readonly CartItemDto[] = [
@@ -54,6 +65,7 @@ describe('CartDrawerComponent', () => {
     mockGrandTotal = signal(0);
     mockLoading = signal(false);
     mockError = signal<string | null>(null);
+    mockIsLoggedIn = signal(true);
 
     mockCartService = {
       isDrawerOpen: mockIsDrawerOpen,
@@ -71,9 +83,21 @@ describe('CartDrawerComponent', () => {
       clearCart: vi.fn(),
     };
 
+    mockAuthService = {
+      isLoggedIn: mockIsLoggedIn,
+    };
+
+    mockRouter = {
+      navigate: vi.fn().mockResolvedValue(true),
+    };
+
     TestBed.configureTestingModule({
       imports: [CartDrawerComponent],
-      providers: [{ provide: CartService, useValue: mockCartService }],
+      providers: [
+        { provide: CartService, useValue: mockCartService },
+        { provide: AuthService, useValue: mockAuthService },
+        { provide: Router, useValue: mockRouter },
+      ],
     });
 
     fixture = TestBed.createComponent(CartDrawerComponent);
@@ -158,9 +182,10 @@ describe('CartDrawerComponent', () => {
       expect(checkoutBtn?.textContent).toContain('Proceed to Checkout');
     });
 
-    it('should call clearCart when Proceed to Checkout is clicked', () => {
+    it('should call clearCart when Proceed to Checkout is clicked and user is logged in', () => {
       mockItems.set(sampleItems);
       mockTotalQuantity.set(1);
+      mockIsLoggedIn.set(true);
       fixture.detectChanges();
 
       const checkoutBtn: HTMLButtonElement | null = fixture.nativeElement.querySelector('footer app-button button');
@@ -168,6 +193,22 @@ describe('CartDrawerComponent', () => {
       checkoutBtn?.click();
 
       expect(mockCartService.clearCart).toHaveBeenCalledTimes(1);
+      expect(mockRouter.navigate).not.toHaveBeenCalled();
+    });
+
+    it('should close drawer and navigate to /login when Proceed to Checkout is clicked and user is NOT logged in', () => {
+      mockItems.set(sampleItems);
+      mockTotalQuantity.set(1);
+      mockIsLoggedIn.set(false);
+      fixture.detectChanges();
+
+      const checkoutBtn: HTMLButtonElement | null = fixture.nativeElement.querySelector('footer app-button button');
+      expect(checkoutBtn).toBeTruthy();
+      checkoutBtn?.click();
+
+      expect(mockCartService.closeDrawer).toHaveBeenCalledTimes(1);
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['/login']);
+      expect(mockCartService.clearCart).not.toHaveBeenCalled();
     });
 
     it('should display error message when error signal is set', () => {

@@ -92,7 +92,7 @@ describe("Cart Concurrency & Adversarial Race Condition Tests", () => {
       // Verify rejection error message
       for (const res of rejectedResponses) {
         expect(res.body.success).toBe(false);
-        expect(res.body.message).toBe("Insufficient stock available");
+        expect(res.body.message).toMatch(/Sorry,.*(out of stock|available)/);
       }
 
       // Invariant: Product stock in database must be strictly 0 (never negative)

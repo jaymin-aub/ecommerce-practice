@@ -61,7 +61,7 @@ export class CartService {
     }
   }
 
-  async addToCart(productId: number, quantity: number = 1): Promise<void> {
+  async addToCart(productId: number, quantity: number = 1): Promise<boolean> {
     this.#loading.set(true);
     this.#error.set(null);
 
@@ -72,8 +72,10 @@ export class CartService {
       );
       this.#cart.set(response.data);
       this.openDrawer();
+      return true;
     } catch (err: unknown) {
       this.handleError(err, 'Failed to add item to cart');
+      return false;
     } finally {
       this.#loading.set(false);
     }

@@ -20,6 +20,16 @@
     </div>
   }
 
+  <!-- Cart Error Alert Banner -->
+  @if (cartService.error(); as cartError) {
+    <div class="mb-6">
+      <app-alert
+        [message]="cartError"
+        variant="danger"
+      />
+    </div>
+  }
+
   <!-- Catalog Content -->
   @if (productService.loading()) {
     <!-- Skeleton Grid Loading State -->

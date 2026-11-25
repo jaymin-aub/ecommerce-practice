@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal, WritableSignal } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { NavbarComponent } from './navbar.component';
 import { AuthService } from '../../core/services/auth.service';
 import { CartService } from '../../core/services/cart.service';
@@ -9,6 +9,7 @@ import type { UserResponseDto } from '@shared';
 describe('NavbarComponent', () => {
   let component: NavbarComponent;
   let fixture: ComponentFixture<NavbarComponent>;
+  let router: Router;
 
   let mockIsLoggedIn: WritableSignal<boolean>;
   let mockCurrentUser: WritableSignal<UserResponseDto | null>;
@@ -47,6 +48,9 @@ describe('NavbarComponent', () => {
         { provide: CartService, useValue: mockCartService },
       ],
     });
+
+    router = TestBed.inject(Router);
+    vi.spyOn(router, 'navigate').mockResolvedValue(true);
 
     fixture = TestBed.createComponent(NavbarComponent);
     component = fixture.componentInstance;
@@ -94,14 +98,34 @@ describe('NavbarComponent', () => {
     expect(mockAuthService.logout).toHaveBeenCalledTimes(1);
   });
 
-  it('should call cartService.openDrawer() when cart icon button is clicked', () => {
+  it('should navigate to /login when cart icon button is clicked and user is NOT logged in', () => {
+    mockIsLoggedIn.set(false);
+    fixture.detectChanges();
+
     const cartButton: HTMLButtonElement | null = fixture.nativeElement.querySelector(
       'button[aria-label="View shopping cart"]',
     );
     expect(cartButton).toBeTruthy();
 
     cartButton?.click();
+
+    expect(router.navigate).toHaveBeenCalledWith(['/login']);
+    expect(mockCartService.openDrawer).not.toHaveBeenCalled();
+  });
+
+  it('should call cartService.openDrawer() when cart icon button is clicked and user IS logged in', () => {
+    mockIsLoggedIn.set(true);
+    fixture.detectChanges();
+
+    const cartButton: HTMLButtonElement | null = fixture.nativeElement.querySelector(
+      'button[aria-label="View shopping cart"]',
+    );
+    expect(cartButton).toBeTruthy();
+
+    cartButton?.click();
+
     expect(mockCartService.openDrawer).toHaveBeenCalledTimes(1);
+    expect(router.navigate).not.toHaveBeenCalled();
   });
 
   it('should not render cart badge when totalQuantity is 0', () => {
