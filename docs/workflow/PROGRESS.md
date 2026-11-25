@@ -18,7 +18,7 @@ This document tracks the **active milestone's in-depth, step-by-step execution p
 - [x] **Line-Item Removal & Stock Restoration:** Removing a line item (`DELETE /api/cart/items/:id`) or decreasing quantity (`PATCH quantity < current`) atomically restores inventory stock (`Product.updateOne({ id: productId }, { $inc: { stock: releasedQuantity } })`).
 - [x] **Clear Cart / Checkout (`DELETE /api/cart`):** Finalizes transaction and resets user's cart without refunding stock (stock was already allocated on addition).
 - [x] **Price Integrity:** Snapshot price stored at reservation time; rounding strictly formatted to 2 decimals using standard helper.
-- [ ] **Frontend Signals Synchronization:** Single-source `CartService` with reactive signals (`items`, `totalQuantity`, `subtotal`, `tax`, `grandTotal`) driving the top navbar badge, product card stock counts, and slide-out cart drawer simultaneously.
+- [x] **Frontend Signals Synchronization:** Single-source `CartService` with reactive signals (`items`, `totalQuantity`, `subtotal`, `tax`, `grandTotal`) driving the top navbar badge, product card stock counts, and slide-out cart drawer simultaneously.
 
 ---
 
@@ -36,13 +36,13 @@ This document tracks the **active milestone's in-depth, step-by-step execution p
 4. Frontend CartService with Signals & Atomic State Sync [Task-4.4] (Completed)
    │
    ▼
-5. Frontend Slide-Out Cart Drawer Component [Task-4.5] (Ready for Dispatch)
+5. Frontend Slide-Out Cart Drawer Component [Task-4.5] (Completed)
    │
    ▼
-6. Navbar Cart Badge & Dynamic Catalog Card Stock Sync [Task-4.6] (Blocked by Task-4.5)
+6. Navbar Cart Badge & Dynamic Catalog Card Stock Sync [Task-4.6] (Completed)
    │
    ▼
-7. Full-Stack Milestone 4 Verification & Audit Gate [Task-4.7] (Blocked by Task-4.6)
+7. Full-Stack Milestone 4 Verification & Audit Gate [Task-4.7] (Completed)
 ```
 
 ---
@@ -207,18 +207,18 @@ This document tracks the **active milestone's in-depth, step-by-step execution p
     7. Click Remove: line item removed, full stock restored to product card.
     8. Add item again, refresh browser (F5): cart and session persist seamlessly from MongoDB.
 - **Acceptance Criteria:** Zero compile errors, zero test failures, zero race conditions, and complete inventory integrity verified.
-- **Status:** Ready for Dispatch
+- **Status:** Completed
 
 ---
 
 ### 4. Verification & Audit Gate
-- [ ] `cd backend && npm run typecheck` passes with zero errors.
-- [ ] `cd backend && npm test` passes all Vitest/Supertest API integration & concurrency test suites.
-- [ ] `cd frontend && npm run build` compiles cleanly.
-- [ ] `cd frontend && npm test` passes all Vitest test suites.
-- [ ] Concurrency test proves negative stock is mathematically impossible under parallel load.
-- [ ] Cart state synchronizes reactively across navbar badge, catalog stock, and drawer.
-- [ ] Decisions logged in [LOGS.md](./LOGS.md).
+- [x] `cd backend && npm run typecheck` passes with zero errors.
+- [x] `cd backend && npm test` passes all Vitest/Supertest API integration & concurrency test suites (52/52 passing).
+- [x] `cd frontend && npm run build` compiles cleanly (dist/frontend generated).
+- [x] `cd frontend && npm test` passes all Vitest test suites (102/102 passing).
+- [x] Concurrency test proves negative stock is mathematically impossible under parallel load.
+- [x] Cart state synchronizes reactively across navbar badge, catalog stock, and drawer.
+- [x] Decisions logged in [LOGS.md](./LOGS.md).
 
 ---
 
@@ -226,3 +226,4 @@ This document tracks the **active milestone's in-depth, step-by-step execution p
 - [x] **Milestone 1:** Spec Foundation, API Contracts & Shared DTOs (Completed & Verified)
 - [x] **Milestone 2:** Flow 1 — Public Catalog Browsing & Real-Time Stock (Completed & Verified)
 - [x] **Milestone 3:** Flow 2 — Authentication, Session Restore & Route-Based Guest Interception (Completed & Verified)
+- [x] **Milestone 4:** Flow 3 & 4 — Shopping Cart & Atomic Inventory Sync (Completed & Verified)

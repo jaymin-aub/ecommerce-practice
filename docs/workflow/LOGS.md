@@ -634,7 +634,26 @@ A structured ledger capturing every key architectural and implementation decisio
   - `frontend/src/app/features/catalog/catalog.component.ts#L1-L40` - Guest interception and cart dispatch with stock decrement.
   - `frontend/src/app/features/catalog/catalog.component.spec.ts#L1-L125` - 8 unit tests for catalog interactions and auth guards.
   - `frontend/src/app/core/services/product.service.ts#L59-L74` - In-memory stock manipulation helpers with zero guards.
-- **Git Commit:** `6978dbf`
+- **Git Commit:** `93945f7`
+
+#### [2026-11-25] Full-Stack: Milestone 4 Verification & Audit Gate [Task-4.7]
+- **Actor:** Worker AI & Human Router
+- **Context & What Was Achieved:**
+  - Completed end-to-end full-stack verification for Milestone 4 (Flow 3 & 4: Shopping Cart & Atomic Inventory Sync).
+  - Backend validation: 52 tests across 6 suites passing 100% (product, auth, cart, adversarial concurrency) with zero TypeScript errors.
+  - Frontend validation: 102 unit tests across 15 suites passing 100%, and production bundle cleanly generated (`dist/frontend`, zero warnings/errors).
+  - Verified all core e-commerce transaction invariants: atomic MongoDB `$inc` concurrency guards, negative stock impossibility, reactive navbar badge and cart drawer updates via Angular Signals, optimistic card inventory decrement, and session cart restoration on boot.
+- **Decision:**
+  Formally sign off on Milestone 4 Definition of Done checklist and close Flow 3 & 4. All acceptance criteria and audit requirements have passed automated validation.
+- **Rationale & Alternatives Considered:**
+  - *Why this choice:* Confirms full-stack contract fidelity, concurrency guarantees, and reactive UI synchronization across all client and server layers before entering Milestone 5.
+  - *Rejected alternatives:* Proceeding to Milestone 5 without full-stack end-to-end audit gate signoff.
+- **Code References:**
+  - `backend/src/tests/cart.concurrency.test.ts#L1-L222` - Adversarial concurrency invariant proof.
+  - `frontend/src/app/core/services/cart.service.ts#L1-L150` - Reactive cart signals store.
+  - `frontend/src/app/features/cart/cart-drawer/cart-drawer.component.ts#L1-L35` - Accessible slide-out drawer.
+  - `frontend/src/app/layout/navbar/navbar.component.ts#L1-L18` - Live cart counter badge.
+- **Git Commit:** `69cbc8a`
 
 ---
 
