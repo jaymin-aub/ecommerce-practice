@@ -77,6 +77,14 @@ A comprehensive rulebook of micro-rules and conventions to follow when writing f
 * **Functional Interceptors:** Use `HttpInterceptorFn` for attaching authorization headers, handling global errors, and logging.
 * **Data Mapping:** Always type and map HTTP responses inside the service before passing them to components.
 
+### Error Handling, Optimistic UI & Resilience
+* **Never Swallow Errors Silently:** Services must never catch errors and swallow them without notifying callers. Service methods performing mutations should return an explicit status (e.g., `Promise<boolean>`) or re-throw typed errors so calling components can react appropriately.
+* **Pessimistic vs. Optimistic UI Updates:**
+  * For uncontested, low-risk actions (e.g., toggling a favorite icon), optimistic updates are acceptable if paired with an automatic rollback on failure.
+  * For finite, highly contested resources (e.g., inventory allocation under race conditions), **never update local UI state optimistically without awaiting server confirmation**. Await the response; if rejected, re-fetch server state (`fetchProducts()`) to synchronize true warehouse quantities.
+* **Contextual Error Presentation:** Never bury error messages inside hidden panels or un-rendered signals. If an action fails (e.g., clicking "Add to Cart"), surface the error banner immediately on the active view where the interaction occurred (e.g., `<app-alert [message]="cartError" variant="danger" />` on the catalog page).
+* **Terminal vs. Retryable Failures:** Distinguish between permanent failures (400, 401, 404 — show corrective guidance) and transient failures (503, network drop — provide a "Retry" button).
+
 ---
 
 ## 3. Node.js & Express Rules (Backend)
@@ -89,7 +97,26 @@ A comprehensive rulebook of micro-rules and conventions to follow when writing f
   4. **Model Layer:** Mongoose schemas, field validations, hooks, and database indexes.
 * **Native ES Modules:** Use `"type": "module"` in `package.json` and standard `import` / `export` statements.
 
-### Error Handling
+### Error Handling & Validation Standards
+* **Zero Database/ORM Leaks:** Never leak raw database or ORM error messages to the client (e.g. `User validation failed: gender: Path `gender` is required`, `MongoServerError: E11000 duplicate key error`, or `Cast to Number failed`). Leaking database internals exposes your technology stack to reconnaissance attacks and creates cryptic, un-actionable user experiences.
+* **Sanitize Validation & Cast Errors:** In the global error middleware, intercept Mongoose `ValidationError` and `CastError` and transform them into clean, human-readable English. Strip internal Mongoose artifacts such as `"Validation failed:"`, `"Path `...`"`, or collection names before sending the HTTP response.
+* **Structured Field-Level Error Responses:** For validation failures (`400 Bad Request`), format errors as structured key-value maps alongside the top-level message:
+  ```json
+  {
+    "success": false,
+    "message": "Validation failed",
+    "errors": {
+      "email": "Please enter a valid email address",
+      "password": "Password must be at least 6 characters"
+    }
+  }
+  ```
+  This empowers frontend forms to bind validation feedback directly under the relevant input field (`FormFieldComponent`), rather than dumping a generic alert banner at the top of the screen.
+* **Operational vs. Programmer Errors:**
+  * **Operational Errors:** Expected runtime conditions caused by user input or network state (invalid credentials, item out of stock, expired JWT, resource not found). Handle with typed `HttpError` subclasses returning `4xx` status codes and helpful user messages. Never crash the process.
+  * **Programmer Errors:** Genuine bugs or unhandled edge cases (`TypeError`, syntax errors, null pointers). Catch in global middleware, return `500 Internal Server Error`, mask with a generic message in production (`"An unexpected error occurred"`), and log the full stack trace internally.
+* **Zero Stack Traces in Production:** Never expose `err.stack` or file paths in HTTP response bodies when `NODE_ENV === 'production'` (CWE-209 vulnerability prevention).
+* **Request Correlation IDs:** Attach a unique `requestId` to every incoming request. When a `500` error occurs, include `requestId` in the response envelope so users can quote it to support and engineers can pinpoint the exact trace in server logs.
 * **Custom Error Classes:** Create and throw typed application errors extending `Error` (e.g., `BadRequestError`, `UnauthorizedError`, `NotFoundError`, `ConflictError`).
 * **Centralized Error Middleware:** Catch and format all errors in a single global Express error-handling middleware `(err, req, res, next)`.
 * **No Swallowing Errors:** Never write empty `catch (error) {}` blocks.
@@ -97,6 +124,7 @@ A comprehensive rulebook of micro-rules and conventions to follow when writing f
 * **Return Responses:** Always prefix response calls with `return` (e.g., `return res.status(...).json(...)`) to guarantee execution stops and prevent "headers already sent" crashes.
 
 ### Database Operations (Mongoose / MongoDB)
+* **Contract-to-Schema Alignment (No Ghost Fields):** Database model schemas must strictly match the public DTO contracts in `@shared`. Never set `required: true` on database schema fields (e.g., `age`, `gender`) if the corresponding public contract (`SignupDto`) marks them as optional (`?`). Rejecting requests for fields that do not exist on the user's form creates "ghost field" errors that users cannot fix.
 * **Atomic Updates for Inventory:** Never read a document into memory, modify the quantity, and save it back. Always use atomic MongoDB operators (e.g., `$inc: { stock: -1 }`) combined with condition checks (e.g., `{ stock: { $gt: 0 } }`) to prevent concurrency race conditions.
 * **Use `.lean()` on Reads:** Always append `.lean()` to read-only queries (`find()`, `findOne()`, `findById()`) to bypass Mongoose document overhead and maximize speed.
 * **Mandatory Pagination:** Never return unbounded query results (`find()`). Always enforce pagination parameters (`page`, `limit`, `skip`) with maximum limit caps.
@@ -156,7 +184,7 @@ In an AI-assisted engineering workflow, the primary goal of testing is **not van
    * Verify that exactly **1 request succeeds** (`200 OK`) and the remaining **9 requests are rejected** (`409 Conflict` or `400 Bad Request`).
    * Verify the database document reflects zero overselling.
 
-### The 3 Non-Negotiable Frontend Tests (Angular Signals + Vitest)
+### The 4 Non-Negotiable Frontend Tests (Angular Signals + Vitest)
 
 1. **Derived State & Computed Signals:**
    * Test that signal changes trigger expected computed derivations (e.g., setting `stock = 10` computes `"In Stock"`, `stock = 3` computes `"Only 3 left!"`, `stock = 0` computes `"Out of Stock"` and sets `isOutOfStock = true`).
@@ -167,6 +195,9 @@ In an AI-assisted engineering workflow, the primary goal of testing is **not van
    * Assert that `loading() === true` displays skeleton placeholders without layout shifts.
    * Assert that `error() !== null` displays retryable alert banners.
    * Assert that empty data arrays display semantic `@empty` fallback UI.
+4. **Asynchronous Failure & Re-Sync Guards:**
+   * Assert that rejected backend mutations (e.g., adding an out-of-stock item rejected by database locks) do NOT decrement or mutate local state optimistically.
+   * Assert that rejected mutations surface contextual error alerts on the active view and trigger state re-synchronization (`fetchProducts()`) to restore accurate server reality.
 
 ### Testing Anti-Patterns to Strictly Avoid
 * **Do NOT test static markup:** Never write assertions for static headings, footer copyright notices, or CSS classes.

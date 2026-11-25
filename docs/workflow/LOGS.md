@@ -655,6 +655,42 @@ A structured ledger capturing every key architectural and implementation decisio
   - `frontend/src/app/layout/navbar/navbar.component.ts#L1-L18` - Live cart counter badge.
 - **Git Commit:** `69cbc8a`
 
+#### [2026-11-25] Full-Stack: Validation Sanitization, Registration Contract Alignment & Race Condition UI Feedback
+- **Actor:** Helper AI & Worker AI
+- **Context & What Was Achieved:**
+  - Resolved Mongoose validation error leak on user signup:
+    - Relaxed `age` and `gender` in `user.model.ts` and `user.type.ts` (`age?: number`, `gender?: string`) to optional to eliminate contract mismatch with `SignupDto` and prevent 400 validation failures.
+    - Added `/api/auth/register` alias to `auth.routes.ts`.
+    - Enhanced global error middleware (`errorHandler.middleware.ts`) to sanitize Mongoose `ValidationError` instances, stripping internal ORM artifacts (`User validation failed: ...`, `Path `...` is required`) to produce clean, user-friendly messages.
+    - Added 2 integration tests in `auth.routes.test.ts` verifying standard registration without age/gender and error sanitization (now 7/7 passing in suite).
+  - Resolved silent cart failure on concurrent inventory race:
+    - Backend: In `cart.service.ts`, enriched out-of-stock and stock exhaustion error messages with the product title (`"Sorry, \"<title>\" is out of stock."` or `"Sorry, only X of \"<title>\" available."`).
+    - Frontend: In `cart.service.ts`, refactored `addToCart(productId, quantity)` to return `Promise<boolean>` instead of swallowing rejections, exposing operation outcome to callers.
+    - Frontend: In `catalog.component.ts`, updated `onAddToCart` to await `cartService.addToCart(productId)`: decrements local stock only on success, and on failure (race condition loss) re-syncs actual server inventory via `productService.fetchProducts()`.
+    - Frontend: In `catalog.component.html`, rendered an alert banner `<app-alert [message]="cartError" variant="danger" />` when `cartService.error()` is populated.
+    - Frontend: In `navbar.component.ts` and `navbar.component.html`, added guest redirection to `/login` when unauthenticated users click the top cart button.
+  - Test suites validated:
+    - Backend: 54 / 54 tests passing across 6 suites (`tsc --noEmit` clean).
+    - Frontend: 106 / 106 tests passing across 15 suites (`ng build` production bundle clean).
+    - Total: **160 / 160 automated tests passing**.
+- **Decision:**
+  Enforce multi-layered error hygiene: eliminate ORM/database internal leaks in API responses, align database schema validation strictly with public contracts, and remove optimistic UI assumptions for contested inventory mutations by awaiting backend confirmation and providing actionable on-screen feedback.
+- **Rationale & Alternatives Considered:**
+  - *Why this choice:* Prevents cryptic error leakage and security reconnaissance, eliminates silent cart failures when concurrent users race for limited stock, and guarantees that frontend state accurately reflects real-time warehouse inventory.
+  - *Rejected alternatives:* Leaving unauthenticated cart clicks inert; optimistically decrementing card stock without waiting for server confirmation; leaking raw Mongoose stack/schema paths to clients.
+- **Code References:**
+  - `backend/src/middlewares/errorHandler.middleware.ts#L19-L37` - Mongoose validation error sanitization.
+  - `backend/src/models/user.model.ts#L57-L65` - Optional age and gender in user schema.
+  - `backend/src/routes/auth.routes.ts#L8` - `/register` route alias.
+  - `backend/src/services/cart.service.ts#L69-L76` - Enriched out-of-stock messages.
+  - `backend/src/tests/auth.routes.test.ts#L18-L62` - Registration tests without age/gender.
+  - `frontend/src/app/core/services/cart.service.ts#L56-L83` - `addToCart` returning `Promise<boolean>`.
+  - `frontend/src/app/features/catalog/catalog.component.ts#L32-L46` - Await cart response and inventory re-sync.
+  - `frontend/src/app/features/catalog/catalog.component.html#L14-L18` - Out-of-stock alert banner.
+  - `frontend/src/app/layout/navbar/navbar.component.ts#L20-L28` - Guest redirection on cart click.
+  - `docs/MODERN_PRACTICES.md#L80-L135` - Multi-layered error handling guidelines.
+- **Git Commit:** `45b0126`, `bed2a84`
+
 ---
 
 ### Phase 5: Flow 5 — Adversarial Testing, Performance & Production Polish

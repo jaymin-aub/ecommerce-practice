@@ -93,7 +93,7 @@ High-level roadmap structured into **vertical feature flows**. Each milestone de
 
 ---
 
-## Milestone 4: Flow 3 & 4 — Shopping Cart & Atomic Inventory Sync
+## Milestone 4: Flow 3 & 4 — Shopping Cart & Atomic Inventory Sync (Completed & Verified)
 
 - **User Story:** 
   A logged-in user clicks "Add to Cart" on a product card: the visible stock decrements immediately on the card, the cart badge updates, and the item enters their cart. In the cart drawer, the user can adjust quantities (`+`/`-`) or remove items, which automatically restores stock to the catalog.

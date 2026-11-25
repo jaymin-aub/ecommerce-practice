@@ -213,9 +213,9 @@ This document tracks the **active milestone's in-depth, step-by-step execution p
 
 ### 4. Verification & Audit Gate
 - [x] `cd backend && npm run typecheck` passes with zero errors.
-- [x] `cd backend && npm test` passes all Vitest/Supertest API integration & concurrency test suites (52/52 passing).
+- [x] `cd backend && npm test` passes all Vitest/Supertest API integration & concurrency test suites (54/54 passing).
 - [x] `cd frontend && npm run build` compiles cleanly (dist/frontend generated).
-- [x] `cd frontend && npm test` passes all Vitest test suites (102/102 passing).
+- [x] `cd frontend && npm test` passes all Vitest test suites (106/106 passing).
 - [x] Concurrency test proves negative stock is mathematically impossible under parallel load.
 - [x] Cart state synchronizes reactively across navbar badge, catalog stock, and drawer.
 - [x] Decisions logged in [LOGS.md](./LOGS.md).
