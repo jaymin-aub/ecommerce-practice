@@ -184,13 +184,13 @@ export interface SignupDto {
 
 #### Error Responses
 
-- `400 Bad Request`: Missing email or password, or invalid email format.
+- `400 Bad Request`: Missing email or password, or invalid email format (validated by `SignupSchema`; server-owned/unknown fields such as `id`, `isDeleted`, `token`, and `role` are stripped).
 - `409 Conflict`: `{"success": false, "message": "Email already in use"}` or `"Username already in use"`.
   > ⚠ **Current code** returns `400` for duplicates, and a concurrent duplicate falls through to a `500` (E11000). → M4.5-T4
   >
 - `429 Too Many Requests`: `{"success": false, "message": "Too many authentication attempts, please try again later."}` when IP rate limit is exceeded.
 
-> ⚠ **Current code:** also mounted at `POST /api/auth/register`. The body is spread into the user document, so extra fields such as `id`, `isDeleted` or `token` are accepted (→ M4.5-T3). Only `password` is stripped from the response `data`, which still includes `token`, `_id`, `__v` and `isDeleted` (→ M4.5-T1/T3). New ids are generated as `max(id)+1`, which races (→ M4.5-T9).
+> ⚠ **Current code:** also mounted at `POST /api/auth/register`. Only `password` is stripped from the response `data`, which still includes `token`, `_id`, `__v` and `isDeleted` (→ M4.5-T4 / user DTO response cleanup). New ids are generated as `max(id)+1`, which races (→ M4.5-T9).
 
 #### Security Invariants
 

@@ -238,4 +238,43 @@ describe("Cart Routes Integration Tests (/api/cart)", () => {
       expect(product?.stock).toBe(INITIAL_STOCK - 3);
     });
   });
+
+  describe("i) Schema Input Validation", () => {
+    it("rejects non-integer quantities, negative quantities, and invalid productId params with 400", async () => {
+      const zeroAdd = await request(app)
+        .post("/api/cart/items")
+        .set("Authorization", `Bearer ${authToken}`)
+        .send({ productId: TEST_PRODUCT_ID, quantity: 0 });
+      expect(zeroAdd.status).toBe(400);
+
+      const floatAdd = await request(app)
+        .post("/api/cart/items")
+        .set("Authorization", `Bearer ${authToken}`)
+        .send({ productId: TEST_PRODUCT_ID, quantity: 1.5 });
+      expect(floatAdd.status).toBe(400);
+
+      const negPatch = await request(app)
+        .patch(`/api/cart/items/${TEST_PRODUCT_ID}`)
+        .set("Authorization", `Bearer ${authToken}`)
+        .send({ quantity: -1 });
+      expect(negPatch.status).toBe(400);
+
+      const floatPatch = await request(app)
+        .patch(`/api/cart/items/${TEST_PRODUCT_ID}`)
+        .set("Authorization", `Bearer ${authToken}`)
+        .send({ quantity: 1.5 });
+      expect(floatPatch.status).toBe(400);
+
+      const badParamPatch = await request(app)
+        .patch("/api/cart/items/abc")
+        .set("Authorization", `Bearer ${authToken}`)
+        .send({ quantity: 2 });
+      expect(badParamPatch.status).toBe(400);
+
+      const badParamDelete = await request(app)
+        .delete("/api/cart/items/abc")
+        .set("Authorization", `Bearer ${authToken}`);
+      expect(badParamDelete.status).toBe(400);
+    });
+  });
 });

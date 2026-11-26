@@ -55,15 +55,12 @@ export class AuthService {
     // Hash password asynchronously
     const hashedPassword = await bcrypt.hash(dto.password, this.saltRounds);
 
-    // Auto-generate numeric ID if not provided (required by schema)
-    let userId = (dto as { id?: number }).id;
-    if (!userId) {
-      const lastUser = await User.findOne()
-        .sort({ id: -1 })
-        .select("id")
-        .lean<{ id: number }>();
-      userId = lastUser?.id ? lastUser.id + 1 : 1;
-    }
+    // Server always generates numeric ID (never trust client-supplied id)
+    const lastUser = await User.findOne()
+      .sort({ id: -1 })
+      .select("id")
+      .lean<{ id: number }>();
+    const userId = lastUser?.id ? lastUser.id + 1 : 1;
 
     const token = this.generateToken({
       id: userId,
@@ -72,10 +69,17 @@ export class AuthService {
     });
 
     const newUser = new User({
-      ...dto,
       id: userId,
       email,
       password: hashedPassword,
+      username,
+      firstName: dto.firstName,
+      lastName: dto.lastName,
+      age: dto.age,
+      gender: dto.gender,
+      address: dto.address,
+      company: dto.company,
+      isDeleted: false,
       token,
     });
 

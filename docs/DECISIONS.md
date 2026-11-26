@@ -112,3 +112,9 @@ so broken behaviour shipped as "verified".
 **Chose:** comment out the 4 write mounts and unused imports in `product.routes.ts` with a `SECURITY NOTE`, leaving `product.controller.ts` and `product.service.ts` compiling on disk.
 **Why:** Flows 1–4 only read products; disabling the write routes blocks non-admin catalog mutations (`404`) without inventing an unused admin role today.
 **Revisit when:** building an admin product dashboard (requires `admin` role guard and Zod validation before uncommenting).
+
+### D-021 Shared Zod schemas in `shared/src/schemas/` with type-only `@shared` (2026-11-26)
+**Options:** keep Zod schemas inside `backend/src/schemas/` · put Zod schemas in `shared/src/schemas/` via `shared/package.json` while keeping `shared/src/index.ts` type-only · re-export Zod schemas from `@shared`
+**Chose:** `shared/package.json` with `zod`, Zod schemas in `shared/src/schemas/` (default key-stripping), and `@shared` (`index.ts`) kept strictly type-only (`D-002`).
+**Why:** backend validates `body`/`params`/`query` at runtime using shared schemas via relative ESM `.ts` imports while Angular's bundle pays zero `zod` byte cost.
+**Revisit if:** frontend forms later adopt Zod-based validation directly.

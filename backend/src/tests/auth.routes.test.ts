@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import request from "supertest";
 import { app } from "../../app.ts";
+import User from "../models/user.model.ts";
 import { seedUser, signTestToken } from "./helpers/seed.ts";
 
 describe("Auth Routes & Session Verification Integration Tests", () => {
@@ -53,6 +54,31 @@ describe("Auth Routes & Session Verification Integration Tests", () => {
     expect(res.body.success).toBe(false);
     expect(res.body.message).toContain("Invalid email format");
     expect(res.body.message).not.toContain("User validation failed");
+  });
+
+  it("POST /api/auth/register ignores server-owned fields (id, role, isDeleted, token)", async () => {
+    const email = `forged-${Date.now()}@example.com`;
+    const res = await request(app).post("/api/auth/register").send({
+      email,
+      password: "password123",
+      username: `forged_${Date.now()}`,
+      firstName: "Safe",
+      lastName: "User",
+      id: 999,
+      role: "admin",
+      isDeleted: true,
+      token: "forged-token",
+    });
+
+    expect(res.status).toBe(201);
+    expect(res.body.data.id).not.toBe(999);
+    expect(res.body.token).not.toBe("forged-token");
+
+    const dbUser = await User.findOne({ email }).lean();
+    expect(dbUser).not.toBeNull();
+    expect(dbUser?.id).not.toBe(999);
+    expect(dbUser?.isDeleted).toBe(false);
+    expect(dbUser?.token).not.toBe("forged-token");
   });
 
   it("POST /api/auth/login with valid seeded credentials should return 200 and JWT token", async () => {

@@ -1,19 +1,16 @@
 import type { Request, Response } from "express";
+import type { LoginDto, SignupDto } from "@shared";
+import type { ValidatedData } from "../middlewares/validate.middleware.ts";
 import { authService } from "../services/auth.service.ts";
-import { BadRequestError, UnauthorizedError } from "../utils/errors.ts";
+import { UnauthorizedError } from "../utils/errors.ts";
 
 // POST /auth/signup
 export const signUp = async (
-  req: Request,
+  _req: Request,
   res: Response,
 ): Promise<Response> => {
-  const { email, password } = req.body;
-
-  if (!email || !password) {
-    throw new BadRequestError("Email and password are required");
-  }
-
-  const { token, user } = await authService.signUp(req.body);
+  const { body } = res.locals.validated as ValidatedData<SignupDto>;
+  const { token, user } = await authService.signUp(body!);
 
   return res.status(201).json({
     success: true,
@@ -25,20 +22,11 @@ export const signUp = async (
 
 // POST /auth/login
 export const login = async (
-  req: Request,
+  _req: Request,
   res: Response,
 ): Promise<Response> => {
-  const { email, username, password } = req.body;
-
-  if ((!email && !username) || !password) {
-    throw new BadRequestError("Email/username and password are required");
-  }
-
-  const { token, user } = await authService.login({
-    email,
-    username,
-    password,
-  });
+  const { body } = res.locals.validated as ValidatedData<LoginDto>;
+  const { token, user } = await authService.login(body!);
 
   return res.status(200).json({
     success: true,

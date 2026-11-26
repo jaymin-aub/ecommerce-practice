@@ -1,8 +1,9 @@
 import type { Request, Response } from "express";
-import type { AddToCartDto } from "@shared";
+import type { AddToCartDto, UpdateCartItemDto } from "@shared";
 import type { AuthPayload } from "../middlewares/auth.middleware.ts";
+import type { ValidatedData } from "../middlewares/validate.middleware.ts";
 import { cartService } from "../services/cart.service.ts";
-import { BadRequestError, UnauthorizedError } from "../utils/errors.ts";
+import { UnauthorizedError } from "../utils/errors.ts";
 
 const getUserId = (res: Response): number => {
   const user = res.locals.user as AuthPayload | undefined;
@@ -12,17 +13,9 @@ const getUserId = (res: Response): number => {
   return user.id;
 };
 
-const getProductId = (req: Request): number => {
-  const id = Number(req.params.productId);
-  if (isNaN(id)) {
-    throw new BadRequestError("Invalid product ID");
-  }
-  return id;
-};
-
 // GET /api/cart
 export const getCart = async (
-  req: Request,
+  _req: Request,
   res: Response,
 ): Promise<Response> => {
   const userId = getUserId(res);
@@ -37,17 +30,12 @@ export const getCart = async (
 
 // POST /api/cart/items
 export const addItem = async (
-  req: Request,
+  _req: Request,
   res: Response,
 ): Promise<Response> => {
   const userId = getUserId(res);
-  const dto: AddToCartDto = req.body;
-
-  if (!dto || typeof dto.productId !== "number") {
-    throw new BadRequestError("Product ID is required");
-  }
-
-  const cart = await cartService.addItem(userId, dto);
+  const { body } = res.locals.validated as ValidatedData<AddToCartDto>;
+  const cart = await cartService.addItem(userId, body!);
 
   return res.status(200).json({
     success: true,
@@ -58,18 +46,20 @@ export const addItem = async (
 
 // PATCH /api/cart/items/:productId
 export const updateItemQuantity = async (
-  req: Request,
+  _req: Request,
   res: Response,
 ): Promise<Response> => {
   const userId = getUserId(res);
-  const productId = getProductId(req);
-  const quantity = req.body.quantity;
+  const { params, body } = res.locals.validated as ValidatedData<
+    UpdateCartItemDto,
+    { readonly productId: number }
+  >;
 
-  if (typeof quantity !== "number" || isNaN(quantity)) {
-    throw new BadRequestError("Quantity is required and must be a number");
-  }
-
-  const cart = await cartService.updateItemQuantity(userId, productId, quantity);
+  const cart = await cartService.updateItemQuantity(
+    userId,
+    params!.productId,
+    body!.quantity,
+  );
 
   return res.status(200).json({
     success: true,
@@ -80,13 +70,16 @@ export const updateItemQuantity = async (
 
 // DELETE /api/cart/items/:productId
 export const removeItem = async (
-  req: Request,
+  _req: Request,
   res: Response,
 ): Promise<Response> => {
   const userId = getUserId(res);
-  const productId = getProductId(req);
+  const { params } = res.locals.validated as ValidatedData<
+    unknown,
+    { readonly productId: number }
+  >;
 
-  const cart = await cartService.removeItem(userId, productId);
+  const cart = await cartService.removeItem(userId, params!.productId);
 
   return res.status(200).json({
     success: true,

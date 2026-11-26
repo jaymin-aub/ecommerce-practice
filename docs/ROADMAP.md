@@ -58,13 +58,20 @@ Each task below is a starting point. `/slice` expands it at DEFINE (Gate 1).
 **Status:** Done
 
 ### [M4.5-T3] Input validation and stripping unknown fields
+**Story:** As a backend service, I can validate every incoming `body`, `params`, and `query` against shared Zod schemas at the route boundary and strip unknown fields, so that unvalidated or server-owned fields (`id`, `role`, `isDeleted`, `token`, `stock`, `price`) never reach services or Mongoose.
 **Acceptance:**
-- [ ] A Zod `validate()` middleware is in place, with schemas in `shared/`
-- [ ] Product create and update ignore or reject unknown fields, so a client can't set `id` or a negative `stock` → test
-- [ ] Signup only accepts the contract fields (`id`, `isDeleted`, `token`, `role` are ignored) → test
-- [ ] Cart and quantity params are validated by schema instead of by hand in controllers
-**Threat check:** `productService.createProduct(req.body)` and `new User({ ...dto })` currently accept anything the client sends.
-**Status:** Defined
+- [x] A Zod `validate({ body?, params?, query? })` middleware (`backend/src/middlewares/validate.middleware.ts`) parses requests and stores sanitized data on `res.locals.validated`, with reusable Zod schemas in `shared/src/schemas/` → `backend/src/tests/validation.test.ts › "validate middleware parses valid input, strips unknown keys, and rejects invalid payloads"`
+- [x] Auth signup (`SignupSchema`) and login (`LoginSchema`) validate required/formatted fields and strip server-owned fields (`id`, `isDeleted`, `token`, `role`); `AuthService.signUp` maps explicit validated fields instead of `{ ...dto }` → `backend/src/tests/auth.routes.test.ts › "POST /api/auth/register ignores server-owned fields (id, role, isDeleted, token)"`
+- [x] Cart endpoints (`POST /api/cart/items`, `PATCH /api/cart/items/:productId`, `DELETE /api/cart/items/:productId`) and public Product read params (`GET /api/products/:id`, `GET /api/products`) validate via schemas instead of manual controller checks → `backend/src/tests/cart.routes.test.ts` (14/14 passing) & `backend/src/tests/product.routes.test.ts` (9/9 passing)
+- [x] Shared product create/update schemas (`CreateProductSchema`, `UpdateProductSchema`) exist in `shared/` and strip/reject `id` and negative `stock`/`price` (ready for when write routes in `M4.5-T2` are re-enabled) → `backend/src/tests/validation.test.ts › "Product schemas strip id and reject negative stock or price"`
+- [x] Full `backend` and `frontend` checks (`npm run check`) pass with zero type/lint/test errors → `cd backend && npm run check` (10/10 files, 63/63 tests) & `cd frontend && npm run check` (15/15 files, 106/106 tests, build 390.69 kB)
+**Threat check:**
+- *Who may call this?* Public endpoints (`/api/auth/*`, `GET /api/products*`) and authenticated endpoints (`/api/cart*`) all pass through `validate()` before controllers run.
+- *What happens with concurrent or duplicate calls?* Pure stateless Zod parsing per request; zero shared mutable state.
+- *Which inputs does the client control, and which must the server own?* Client supplies only schema-listed fields (`email`, `password`, `productId`, `quantity`, etc.). Server owns `id`, `role`, `isDeleted`, `token`, `userId`, `price`, `stock`, `taxPercentage`. Unknown keys are stripped before reaching controllers/services.
+- *What could the response leak?* Validation failures return `400 Bad Request` (field-level `errors` envelope refinement happens in `M4.5-T4` or cleanly via `BadRequestError`). Must never echo rejected sensitive inputs (like `password`).
+**Notes:** `auth.service.ts` now maps explicit fields (`isDeleted: false`, server-generated `id`); `product.service.ts` create/replace methods remain ready for `M4.5-T2` re-enable.
+**Status:** Done
 
 ### [M4.5-T4] Error handler stops leaking internals; duplicates return 409
 **Acceptance:**
