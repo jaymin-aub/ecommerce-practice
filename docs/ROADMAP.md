@@ -42,12 +42,20 @@ Each task below is a starting point. `/slice` expands it at DEFINE (Gate 1).
 **Notes:** `user.routes.ts` and `user.controller.ts` stay on disk (checked by `tsc`/`eslint`) for near-future use; `M4.5-T1` security requirements (`authMiddleware`, ownership `403`, `UserService`, no raw `$set`) move to Backlog / re-enable prerequisite.
 **Status:** Done
 
-### [M4.5-T2] Authorization for product writes
+### [M4.5-T2] Disable unused `/api/products` write routes until needed
+**Story:** As a store owner, I can keep the unused product write routes (`POST`, `PUT`, `PATCH`, `DELETE /api/products`) disabled cleanly, so that non-admin customers cannot create, alter, or delete catalog products while keeping the controller/service code available for a future admin feature.
 **Acceptance:**
-- [ ] A `role` field exists (`customer` | `admin`). It can't be set through signup → test
-- [ ] Only admins can POST, PUT, PATCH or DELETE `/api/products`; customers get 403 → test
-**Threat check:** today any logged-in user can create or delete products.
-**Status:** Defined
+- [x] Mutating `/api/products` route mounts (`POST /`, `PUT /:id`, `PATCH /:id`, `DELETE /:id`) and their unused route imports in `backend/src/routes/product.routes.ts` are commented out with a clear security warning listing the prerequisites (`admin` role check + Zod input validation) before re-enabling → [`product.routes.ts`](../backend/src/routes/product.routes.ts#L1-L24)
+- [x] All four `/api/products` write routes return `404 Not Found` (even with a valid customer JWT) and leave existing products unchanged in MongoDB, while `GET /api/products` and `GET /api/products/:id` keep working publicly → `backend/src/tests/product.routes.test.ts › "rejects POST/PUT/PATCH/DELETE /api/products with 404 while disabled (even when authenticated)"`
+- [x] `docs/API_CONTRACTS.md` marks rows 3–6 as `Disabled (404)` for Flows 1–4 and records the admin-role + validation prerequisites before re-enabling → [`API_CONTRACTS.md`](./API_CONTRACTS.md#L437-L454)
+- [x] Full backend check (`npm run check`) passes with `product.controller.ts` and `product.service.ts` still compiling cleanly → `cd backend && npm run check` (tsc 0 errors, eslint 0 errors, 9/9 test files / 59/59 tests passing)
+**Threat check:**
+- *Who may call this?* Public `GET /api/products` & `GET /api/products/:id` remain open; nobody may call `POST/PUT/PATCH/DELETE /api/products` while disabled (returns `404`).
+- *What happens with concurrent or duplicate calls?* Write requests hit Express 404 handler uniformly; zero DB mutations occur.
+- *Which inputs does the client control / server own?* No write payload reaches `product.controller.ts` or `Product` model.
+- *What could the response leak?* Standard 404 envelope only.
+**Notes:** `product.controller.ts` and `product.service.ts` stay live and typechecked/linted on disk for near-future use; `M4.5-T2` admin-role authorization (`role: customer | admin`, `403` guard) moves to Backlog as a re-enable prerequisite (and `M4.5-T3` won't need product create/update schemas until re-enabled).
+**Status:** Done
 
 ### [M4.5-T3] Input validation and stripping unknown fields
 **Acceptance:**
@@ -138,6 +146,7 @@ two-tab cases once the cart writes are atomic.
 
 ## Backlog
 
+- **Re-enabling `/api/products` write routes (when an admin catalog UI is added):** add `role` (`customer | admin`, blocked on signup), `403` admin authorization on `POST/PUT/PATCH/DELETE /api/products`, and Zod validation preventing client-set `id` or negative `stock`. See [DECISIONS D-020](./DECISIONS.md).
 - **Re-enabling `/api/users` (when a profile/admin flow is added):** require `authMiddleware` on all 4 routes, enforce ownership/admin `403` checks, extract queries from `user.controller.ts` into `UserService`, strip `password`/`token` from responses, and validate `PATCH` fields instead of passing `req.body` into `$set`. See [DECISIONS D-019](./DECISIONS.md).
 - **Cart read-modify-save race (same user):** move cart writes to a transaction or to
   positional atomic updates. See [DECISIONS D-011](./DECISIONS.md).

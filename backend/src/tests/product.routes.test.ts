@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import request from "supertest";
 import { app } from "../../app.ts";
-import { seedProducts } from "./helpers/seed.ts";
+import Product from "../models/product.model.ts";
+import { seedProducts, signTestToken } from "./helpers/seed.ts";
 
 beforeEach(async () => {
   await seedProducts(15);
@@ -59,20 +60,51 @@ describe("Product Routes Integration Tests", () => {
 });
 
 describe("Security & Boundary Hardening Tests", () => {
-  it("POST /api/products without auth token should return 401 Unauthorized", async () => {
-    const res = await request(app)
+  it("rejects POST/PUT/PATCH/DELETE /api/products with 404 while disabled (even when authenticated)", async () => {
+    const authToken = signTestToken({ id: 1 });
+    const beforeProduct = await Product.findOne({ id: 1 }).lean();
+
+    const postAnon = await request(app)
       .post("/api/products")
       .send({ title: "Unauthorized Product", price: 99.99 });
+    expect(postAnon.status).toBe(404);
+    expect(postAnon.body.success).toBe(false);
 
-    expect(res.status).toBe(401);
-    expect(res.body.success).toBe(false);
-  });
+    const postAuth = await request(app)
+      .post("/api/products")
+      .set("Authorization", `Bearer ${authToken}`)
+      .send({ title: "Customer Created Product", price: 99.99 });
+    expect(postAuth.status).toBe(404);
+    expect(postAuth.body.success).toBe(false);
 
-  it("DELETE /api/products/1 without auth token should return 401 Unauthorized", async () => {
-    const res = await request(app).delete("/api/products/1");
+    const putAuth = await request(app)
+      .put("/api/products/1")
+      .set("Authorization", `Bearer ${authToken}`)
+      .send({ title: "Tampered" });
+    expect(putAuth.status).toBe(404);
+    expect(putAuth.body.success).toBe(false);
 
-    expect(res.status).toBe(401);
-    expect(res.body.success).toBe(false);
+    const patchAuth = await request(app)
+      .patch("/api/products/1")
+      .set("Authorization", `Bearer ${authToken}`)
+      .send({ price: 0.01 });
+    expect(patchAuth.status).toBe(404);
+    expect(patchAuth.body.success).toBe(false);
+
+    const deleteAnon = await request(app).delete("/api/products/1");
+    expect(deleteAnon.status).toBe(404);
+    expect(deleteAnon.body.success).toBe(false);
+
+    const deleteAuth = await request(app)
+      .delete("/api/products/1")
+      .set("Authorization", `Bearer ${authToken}`);
+    expect(deleteAuth.status).toBe(404);
+    expect(deleteAuth.body.success).toBe(false);
+
+    const afterProduct = await Product.findOne({ id: 1 }).lean();
+    expect(afterProduct?.title).toBe(beforeProduct?.title);
+    expect(afterProduct?.price).toBe(beforeProduct?.price);
+    expect(await Product.countDocuments()).toBe(15);
   });
 
   it("GET /api/products?limit=1000 should clamp limit to MAX_LIMIT (100)", async () => {

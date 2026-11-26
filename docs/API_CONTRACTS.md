@@ -434,10 +434,10 @@ if (!updatedProduct) {
 | :--- | :------- | :------------------------------------- | :-------- | :----------------------------------------- | :-------------------------------------------------------- |
 | 1    | `GET`    | `/api/products`                        | Public    | Flow 1                                     | Paginated catalog browsing with search & category filters |
 | 2    | `GET`    | `/api/products/:id`                    | Public    | Flow 1                                     | Product detail view                                       |
-| 3    | `POST`   | `/api/products`                        | Protected | Admin ⚠ any logged-in user today (M4.5-T2) | Create product                                            |
-| 4    | `PUT`    | `/api/products/:id`                    | Protected | Admin                                      | Replace product                                           |
-| 5    | `PATCH`  | `/api/products/:id`                    | Protected | Admin                                      | Partial update product                                    |
-| 6    | `DELETE` | `/api/products/:id`                    | Protected | Admin                                      | Delete product                                            |
+| 3    | `POST`   | `/api/products`                        | Disabled (`404`) | Future Admin | Create product (commented out in `product.routes.ts`)     |
+| 4    | `PUT`    | `/api/products/:id`                    | Disabled (`404`) | Future Admin | Replace product (commented out in `product.routes.ts`)    |
+| 5    | `PATCH`  | `/api/products/:id`                    | Disabled (`404`) | Future Admin | Partial update (commented out in `product.routes.ts`)     |
+| 6    | `DELETE` | `/api/products/:id`                    | Disabled (`404`) | Future Admin | Delete product (commented out in `product.routes.ts`)     |
 | 7    | `POST`   | `/api/auth/signup` (alias `/register`) | Public    | Flow 2                                     | User registration                                         |
 | 8    | `POST`   | `/api/auth/login`                      | Public    | Flow 2                                     | User login                                                |
 | 9    | `GET`    | `/api/auth/me`                         | Protected | Flow 2                                     | Session recovery on page refresh                          |
@@ -451,4 +451,4 @@ if (!updatedProduct) {
 | 17   | `PATCH`  | `/api/users/:id`                       | Disabled (`404`) | Future Account | Update user profile (commented out in `app.ts`)         |
 | 18   | `DELETE` | `/api/users/:id`                       | Disabled (`404`) | Future Account | Soft-delete user (commented out in `app.ts`)            |
 
-> ⚠ **Current code:** rows 4–6 also accept any logged-in user (M4.5-T2). Rows 15–18 (`user.routes.ts` / `user.controller.ts`) are unmounted in `backend/app.ts` and return `404` because Flows 1–4 do not use them (`M4.5-T1`). Before re-enabling them in the future, add `authMiddleware`, ownership `403` checks, a `UserService`, password/token exclusion, and a validated update DTO.
+> ⚠ **Current code:** Rows 3–6 (`product.routes.ts`) are commented out and return `404` (`M4.5-T2`); before re-enabling them, add `admin` role authorization (`403`) and Zod input validation (`id`/`stock` guards). Rows 15–18 (`user.routes.ts` / `user.controller.ts`) are unmounted in `backend/app.ts` and return `404` because Flows 1–4 do not use them (`M4.5-T1`); before re-enabling them, add `authMiddleware`, ownership `403` checks, a `UserService`, password/token exclusion, and a validated update DTO.

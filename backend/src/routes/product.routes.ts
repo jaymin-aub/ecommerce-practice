@@ -1,12 +1,13 @@
 import express from "express";
-import authMiddleware from "../middlewares/auth.middleware.ts";
+// Unused in Flows 1-4; kept disabled so customers cannot create/modify/delete products.
+// import authMiddleware from "../middlewares/auth.middleware.ts";
 import {
   listProducts,
-  createProduct,
+  // createProduct,
   getProduct,
-  replaceProduct,
-  patchProduct,
-  deleteProduct,
+  // replaceProduct,
+  // patchProduct,
+  // deleteProduct,
 } from "../controllers/product.controller.ts";
 
 export const productRouter = express.Router();
@@ -15,8 +16,9 @@ export const productRouter = express.Router();
 productRouter.get("/", listProducts);
 productRouter.get("/:id", getProduct);
 
-// Protected routes (mutating operations)
-productRouter.post("/", authMiddleware, createProduct);
-productRouter.put("/:id", authMiddleware, replaceProduct);
-productRouter.patch("/:id", authMiddleware, patchProduct);
-productRouter.delete("/:id", authMiddleware, deleteProduct);
+// SECURITY NOTE: Before uncommenting product write routes, add admin role authorization (403
+// for customers, `role` cannot be set via signup) and Zod input validation (no client id or negative stock).
+// productRouter.post("/", authMiddleware, createProduct);
+// productRouter.put("/:id", authMiddleware, replaceProduct);
+// productRouter.patch("/:id", authMiddleware, patchProduct);
+// productRouter.delete("/:id", authMiddleware, deleteProduct);

@@ -106,3 +106,9 @@ so broken behaviour shipped as "verified".
 **Chose:** comment out `userRouter` import and mount in `app.ts` with a `SECURITY NOTE`, leaving `user.routes.ts` and `user.controller.ts` compiling on disk.
 **Why:** Flows 1–4 don't call `/api/users`, so unmounting closes the password-hash leak immediately (`404`) while keeping the scaffold typechecked for near-future use.
 **Revisit when:** building a user profile or admin management flow (requires `authMiddleware`, `403` ownership, `UserService`, and validated DTOs first).
+
+### D-020 Comment out unused `/api/products` write routes rather than adding admin roles now (2026-11-26)
+**Options:** implement `role: customer | admin` + `403` guard now · delete write controller/service methods · comment out `POST/PUT/PATCH/DELETE` mounts in `product.routes.ts`
+**Chose:** comment out the 4 write mounts and unused imports in `product.routes.ts` with a `SECURITY NOTE`, leaving `product.controller.ts` and `product.service.ts` compiling on disk.
+**Why:** Flows 1–4 only read products; disabling the write routes blocks non-admin catalog mutations (`404`) without inventing an unused admin role today.
+**Revisit when:** building an admin product dashboard (requires `admin` role guard and Zod validation before uncommenting).
