@@ -1,103 +1,62 @@
-# AGENTS.md
+# AGENTS.md: E-Commerce (learning project)
 
-Instructions, constraints, and operating standards for all AI agents working in this repository.
+A mini e-commerce store: guests browse the catalog and see live stock; users register, log in,
+and manage a cart that reserves stock straight away. Product spec:
+[docs/PROJECT_DESCRIPTION.md](./docs/PROJECT_DESCRIPTION.md).
 
----
+## Stack & commands
 
-## 1. Project Overview & Architecture
+| App | Stack | Dev | Check (must pass before a task is done) |
+|---|---|---|---|
+| `backend/` | Node.js, Express 5 (ESM, TS type-stripping), Mongoose 9, Vitest + Supertest | `npm run dev` (:3000) · `npm run seed` | `npm run typecheck && npm test` |
+| `frontend/` | Angular 22 (standalone, signals, zoneless), Tailwind v4, Vitest | `npm start` (:4200) | `npx tsc --noEmit -p tsconfig.app.json && npm test -- --watch=false && npm run build` |
+| `shared/` | DTO types imported as `@shared` (type-only) | | covered by both checks |
 
-This repository contains a full-stack e-commerce application designed with modern engineering practices:
+⚠ Until M4.5-T7 is done, **backend tests run against the dev database** (`MONGO_URI`). Don't run them against data you care about.
 
-- **Frontend:** Angular 22 (Standalone components, Angular Signals, Tailwind CSS v4, Vitest).
-- **Backend:** Node.js + Express 5 (ES Modules, TypeScript, Mongoose 9 / MongoDB).
-- **Shared:** Shared types, models, and contracts in `shared/`.
-- **Docs & Tracking:** Located in `docs/` and `docs/workflow/`.
+## How we work
+- One agent session per slice. **`/slice <task-id>`** for every feature, **`/milestone-gate`** to close a milestone, **`/commit`** for commit messages.
+- Tasks and backlog: [docs/ROADMAP.md](./docs/ROADMAP.md). Decisions: [docs/DECISIONS.md](./docs/DECISIONS.md). API contract: [docs/API_CONTRACTS.md](./docs/API_CONTRACTS.md).
+- **Never tick a box without linked evidence:** a passing test, a screenshot, or command output. "The file exists" and "it compiles" aren't evidence.
+- Anything you notice outside the current slice goes in the ROADMAP backlog. Don't fix it in this slice.
+- Contract first: update `shared/` (and API_CONTRACTS.md) before the backend or frontend code.
+- For Angular/Express/Mongoose patterns, use the `angular-node-patterns` skill. This file holds the rules.
+- To learn a concept, the developer runs `/tutor <concept>`. Don't start lessons unless asked.
 
----
+## Definition of Done
+1. The check commands pass for every app the change touched.
+2. Every acceptance criterion links to a passing test or a screenshot.
+3. The diff was reviewed, and the developer passed the explain-back quiz (`/slice` step 6).
 
-## 2. Operating Model: The Human-Router Framework
+## Rules
 
-You are operating inside a strict **Human-in-the-Loop / Human Router** architecture. You are assigned to one of two specialized roles by the developer. **Never break your assigned role boundaries:**
+**TypeScript (to be enforced by ESLint in M4.5-T8)**
+- No `any`: use `unknown` and narrow it.
+- Explicit return types on services, utilities and controllers.
+- `readonly` for anything immutable.
+- `import type` for imports used only as types.
 
-### Role A: Helper Agent (Terminal 1 - Architect / Spec)
+**Backend**
+- Route → Controller → Service → Model. Controllers never touch models. Services never touch `req`/`res`.
+- Decide **who may call** an endpoint before you write it. Protected routes use `authMiddleware`. Ownership is checked in the service.
+- Never pass raw `req.body` to Mongoose, and never take server-owned values (`id`, `role`, `price`, `stock`, `userId`) from the client.
+- Writes to stock or the cart are atomic (`$inc` with a guard such as `{ stock: { $gte: qty } }`) or run in a transaction. Never read → modify → save contested data.
+- `.lean()` on read-only queries. Every list is paginated with a max of 100.
+- Throw typed errors (`BadRequestError`, `NotFoundError`, …). Never send a 500 by hand, and never swallow an error.
+- No password, hash or token in any response.
 
-- **Responsibility:** Requirements breakdown, edge-case discovery, and drafting interfaces/contracts in `shared/`.
-- **Constraints:** Do NOT write application implementation code. Focus on types, schemas, and API contracts.
+**Frontend**
+- Standalone components with OnPush, `input()`/`output()`, and `@if`/`@for (…; track id)`/`@empty`.
+- Services own state: private `#signal`s exposed through `.asReadonly()`/`computed()`. Components render and forward events. Components never use `HttpClient`.
+- Templates: calling a signal is fine; no expensive or side-effecting calls, and no getters that contain logic.
+- Don't update inventory optimistically. Wait for the server, and re-fetch if it fails.
+- Logout and any 401 reset **all** user-scoped state (user, token, cart).
+- Every async view handles loading, error and empty states.
+- Reactive forms using non-nullable builders. Errors show only when the control is `touched || dirty`.
 
-### Role B: Worker Agent (Terminal 2 - Implementer)
-
-**Responsibility:** Implement isolated slices of code that strictly conform to approved contracts in `shared/` and tasks in `docs/workflow/PROGRESS.md`.
-
-**Constraints:** Do NOT invent new contracts, do NOT make unapproved architectural decisions, and do NOT modify files outside your assigned task scope.
-
----
-
-## 3. Mandatory Engineering Rules (Non-Negotiables)
-
-All code produced by any agent must strictly comply with [docs/MODERN_PRACTICES.md](./docs/MODERN_PRACTICES.md):
-
-### General TypeScript
-
-- **Zero `any`:** Never use `any`. Use `unknown` with type narrowing if needed.
-- **Strict Types:** Explicit function return types on all services, utilities, and controller methods.
-- **Immutability:** Use `readonly` for immutable properties and arrays.
-- **Contracts First:** Always reference or update shared types in `shared/` before writing backend or frontend implementations.
-
-### Backend (Express & MongoDB)
-
-- **4-Layer Architecture:** Route $\rightarrow$ Controller $\rightarrow$ Service $\rightarrow$ Model. Controllers must never query the database directly.
-- **Atomic Concurrency for Inventory:** Never use read-modify-save (`find` + `save`) for inventory. Always use atomic MongoDB operators (`$inc: { stock: -1 }`) with condition guards (`{ stock: { $gt: 0 } }`).
-- **Lean Reads:** Always use `.lean()` on read-only queries.
-- **Centralized Errors:** Throw custom typed errors (`NotFoundError`, `BadRequestError`, etc.); never swallow errors or send manual 500 status codes.
-
-### Frontend (Angular)
-
-- **Standalone Only:** Every component, directive, and pipe must be standalone.
-- **Signals for State:** Use `signal()`, `computed()`, `input()`, and `output()`. No legacy `@Input()` or `@Output()`.
-- **Modern Control Flow:** Use `@if`, `@else`, `@switch`, and `@for (...; track ...)`. Never use `*ngIf` or `*ngFor`.
-- **No Logic in Templates:** Templates only render values or trigger handler functions. Never invoke functions directly in template bindings (`{{ func() }}`).
-- **Reactive Forms:** Use `NonNullableFormBuilder` with validation feedback for all non-trivial forms.
-
----
-
-## 4. Context & Knowledge Bus
-
-Agents share state asynchronously through documentation files, not bloated chat transcripts:
-
-1. **[docs/API_CONTRACTS.md](./docs/API_CONTRACTS.md):** The single source of truth for all network contracts, request/response DTOs, status codes, and concurrency invariants.
-2. **[docs/workflow/MILESTONES.md](./docs/workflow/MILESTONES.md):** The roadmap of major phases and challenges.
-3. **[docs/workflow/PROGRESS.md](./docs/workflow/PROGRESS.md):** The detailed task checklist and dependency sequence. Check this before writing code.
-4. **[docs/workflow/LOGS.md](./docs/workflow/LOGS.md):** Whenever you make an architectural decision or complete a milestone task, draft an entry here with file references (`file.ts#L10-L20`) and rationale.
-5. **[docs/GAPS.md](./docs/GAPS.md):** Learning ledger of concepts actively being mastered (Forms, Testing, Angular Optimization, Node Testing). **Mandatory:** Whenever a task touches these areas, pause and ask the developer to decide on the approach so they own the learning.
-6. **[docs/ENGINEERING_WITH_AI_GUIDE.md](./docs/ENGINEERING_WITH_AI_GUIDE.md):** The 6-step engineering framework to follow for every slice.
-
----
-
-## 5. Development Cheatsheet
-
-### Backend Commands
-
-```bash
-cd backend
-npm run dev        # Run server with watch mode (http://localhost:3000)
-npm run seed       # Seed MongoDB with sample products and users
-npm run typecheck  # Run TypeScript compiler check
-```
-
-### Frontend Commands
-
-```bash
-cd frontend
-npm start          # Run Angular dev server (http://localhost:4200)
-npm run build      # Build production bundle
-npm test           # Run unit tests via Vitest
-```
-
----
-
-## 6. Output & Response Guidelines for Agents
-
-- Keep responses concise, direct, and actionable.
-- Link all referenced files using markdown links with file paths and line ranges.
-- When generating code, provide complete, drop-in replacement snippets rather than vague pseudocode.
-- Always check that your solution does not introduce regressions or TypeScript errors.
+## Invariants (each needs a test)
+- `stock >= 0` under any load, and `product.stock + Σ units in carts` stays constant.
+- `subtotal = Σ price × qty`, `grandTotal = subtotal + tax`, rounded to 2 decimals.
+- The public catalog routes work with no token. Every other route rejects anonymous requests with 401.
+- A user can only read or modify their own cart and profile.
+- JWTs expire (`2h`). Passwords use bcrypt with cost 10 or higher.

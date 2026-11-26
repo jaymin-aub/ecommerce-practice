@@ -1,6 +1,8 @@
 # API Specifications & Contracts (`API_CONTRACTS.md`)
 
-This document is the **single source of truth** for all network contracts between the Angular frontend and Node.js Express backend. It maps every user flow to its exact API endpoints, request/response DTOs, HTTP status codes, error scenarios, and database concurrency invariants.
+This document is the network contract between the Angular frontend and the Express backend: endpoints, DTOs, status codes and concurrency invariants. The TypeScript DTOs live in `shared/src/types/`. Update them first, then this file.
+
+> **Status (2026-11-26):** this file describes the **intended** contract. Where the current code differs, a `⚠` note gives what the code actually does and the ROADMAP task that will fix it. It will be replaced by Zod schemas in `shared/` (M4.5-T3), plus tests.
 
 ---
 
@@ -33,10 +35,11 @@ export interface ApiErrorResponse {
   readonly errors?: readonly unknown[];
 }
 ```
+> ⚠ **Current code:** `errors` is never sent. 500 responses include an extra `error` field containing the raw `err.message`, and any non-HTTP error's message reaches the client. → M4.5-T4
 
 ### Standard Status Codes
 - `200 OK`: Successful read or update mutation.
-- `201 Created`: Resource successfully created (signup, create product, add first item to cart).
+- `201 Created`: Resource successfully created (signup, create product). Add-to-cart returns `200` (D-014).
 - `400 Bad Request`: Validation failure or business rule violation (e.g., product out of stock).
 - `401 Unauthorized`: Missing, expired, or invalid JWT bearer token.
 - `403 Forbidden`: Authenticated user lacks permission.
@@ -55,8 +58,8 @@ export interface ApiErrorResponse {
 - **Query Parameters:**
   - `page` (optional number, default: `1`, min: `1`)
   - `limit` (optional number, default: `10`, min: `1`, max: `100`)
-  - `category` (optional string)
-  - `search` (optional string)
+  - `category` (optional string). ⚠ Not implemented, ignored by the code (backlog)
+  - `search` (optional string). ⚠ Not implemented, ignored by the code (backlog)
 
 #### Success Response (`200 OK`)
 ```json
@@ -169,6 +172,9 @@ export interface SignupDto {
 #### Error Responses
 - `400 Bad Request`: Missing email or password, or invalid email format.
 - `409 Conflict`: `{"success": false, "message": "Email already in use"}` or `"Username already in use"`.
+  > ⚠ **Current code** returns `400` for duplicates, and a concurrent duplicate falls through to a `500` (E11000). → M4.5-T4
+
+> ⚠ **Current code:** also mounted at `POST /api/auth/register`. The body is spread into the user document, so extra fields such as `id`, `isDeleted` or `token` are accepted (→ M4.5-T3). Only `password` is stripped from the response `data`, which still includes `token`, `_id`, `__v` and `isDeleted` (→ M4.5-T1/T3). New ids are generated as `max(id)+1`, which races (→ M4.5-T9).
 
 #### Security Invariants
 - Password must be hashed with `bcrypt` (salt rounds $\ge 10$).
@@ -316,11 +322,11 @@ export interface UpdateCartItemDto {
 }
 ```
 
-#### Success Response (`200 OK` or `201 Created`)
-Returns the complete updated `CartSummaryDto`.
+#### Success Response (`200 OK`)
+Returns the complete updated `CartSummaryDto`. Each line stores the price and `taxPercentage` copied from the product when it was added (D-010).
 
 #### Error Responses
-- `400 Bad Request`: `{"success": false, "message": "Product is out of stock"}`.
+- `400 Bad Request`: quantity is not a positive integer, or there isn't enough stock: `"Sorry, \"<title>\" is out of stock."` / `"Sorry, only <n> of \"<title>\" available."`
 - `404 Not Found`: `{"success": false, "message": "Product not found"}`.
 
 #### Mandatory Concurrency Invariant:
@@ -329,7 +335,7 @@ Returns the complete updated `CartSummaryDto`.
 const updatedProduct = await Product.findOneAndUpdate(
   { id: productId, stock: { $gte: quantity } },
   { $inc: { stock: -quantity } },
-  { new: true }
+  { returnDocument: "after" }
 );
 if (!updatedProduct) {
   throw new BadRequestError("Insufficient stock available");
@@ -350,9 +356,12 @@ if (!updatedProduct) {
 ```
 
 #### Behavior & Concurrency:
-- If new quantity $>$ current quantity ($\Delta = +1$): Execute atomic decrement on product stock (`$inc: -1` where `stock > 0`). If stock is depleted, reject with `400 Bad Request`.
-- If new quantity $<$ current quantity ($\Delta = -1$): Decrement cart item and restore product stock (`$inc: +1`).
-- If new quantity $= 0$: Remove item from cart and restore remaining quantity to product stock.
+- `quantity` is the target total for this line, a non-negative integer. $\Delta = target - current$.
+- If $\Delta > 0$: atomically decrement stock with `{ stock: { $gte: Δ } }` and `$inc: -Δ`. If there isn't enough stock, return `400 Bad Request` ("Insufficient stock available").
+- If $\Delta < 0$: restore the stock (`$inc: |Δ|`).
+- If the target is $0$: remove the line and restore its full quantity.
+- `404 Not Found` if the cart or the line doesn't exist.
+> ⚠ The cart document itself is updated read-modify-save, so concurrent requests from the same user can race (D-011).
 
 ---
 
@@ -375,21 +384,21 @@ if (!updatedProduct) {
 - **UI Trigger:** User clicks "Proceed to Checkout" or "Clear Cart".
 - **Method & Route:** `DELETE /api/cart`
 - **Access:** **Protected** (`Authorization: Bearer <token>`)
-- **Behavior:** Clears all items from the active cart.
+- **Behavior:** Clears all items from the active cart. Stock is **not** restored, because the items count as purchased (D-012). No Order record is created yet (backlog).
 
 ---
 
-## 5. Summary Table: Complete 17-API Surface
+## 5. Summary Table: Complete API Surface
 
 | # | Method | Path | Access | Flow | Purpose |
 | :- | :--- | :--- | :--- | :--- | :--- |
 | 1 | `GET` | `/api/products` | Public | Flow 1 | Paginated catalog browsing with search & category filters |
 | 2 | `GET` | `/api/products/:id` | Public | Flow 1 | Product detail view |
-| 3 | `POST` | `/api/products` | Protected | Admin | Create product |
+| 3 | `POST` | `/api/products` | Protected | Admin ⚠ any logged-in user today (M4.5-T2) | Create product |
 | 4 | `PUT` | `/api/products/:id` | Protected | Admin | Replace product |
 | 5 | `PATCH` | `/api/products/:id` | Protected | Admin | Partial update product |
 | 6 | `DELETE`| `/api/products/:id` | Protected | Admin | Delete product |
-| 7 | `POST` | `/api/auth/signup` | Public | Flow 2 | User registration |
+| 7 | `POST` | `/api/auth/signup` (alias `/register`) | Public | Flow 2 | User registration |
 | 8 | `POST` | `/api/auth/login` | Public | Flow 2 | User login |
 | 9 | `GET` | `/api/auth/me` | Protected | Flow 2 | Session recovery on page refresh |
 | 10 | `GET` | `/api/cart` | Protected | Flow 3/4 | Get current user's cart summary |
@@ -400,3 +409,6 @@ if (!updatedProduct) {
 | 15 | `GET` | `/api/users` | Protected | Admin | List users |
 | 16 | `GET` | `/api/users/:id` | Protected | Account | Get user profile |
 | 17 | `PATCH` | `/api/users/:id` | Protected | Account | Update user profile |
+| 18 | `DELETE` | `/api/users/:id` | Protected | Account | Soft-delete user (`isDeleted: true`) |
+
+> ⚠ **Current code:** rows 4–6 also accept any logged-in user (M4.5-T2). Rows 15–18 have **no auth at all**, query the database from the controller, return password hashes, and `PATCH` passes `req.body` straight into `$set` (M4.5-T1).
