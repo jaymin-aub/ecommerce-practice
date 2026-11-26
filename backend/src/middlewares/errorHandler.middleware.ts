@@ -5,8 +5,8 @@ export const errorHandler = (
   err: unknown,
   req: Request,
   res: Response,
-  next: NextFunction,
-) => {
+  _next: NextFunction,
+): void => {
   console.error("Global Error Caught:", err);
 
   let statusCode = 500;

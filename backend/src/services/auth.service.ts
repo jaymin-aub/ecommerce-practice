@@ -137,7 +137,7 @@ export class AuthService {
       throw new NotFoundError("User not found");
     }
 
-    const { password, ...sanitized } = user;
+    const { password: _password, ...sanitized } = user;
     return sanitized as unknown as UserResponseDto;
   }
 }

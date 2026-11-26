@@ -3,7 +3,10 @@ import User from "../models/user.model.ts";
 import { BadRequestError, NotFoundError } from "../utils/errors.ts";
 
 // READ GET /users
-export const listUsers = async (req: Request, res: Response) => {
+export const listUsers = async (
+  req: Request,
+  res: Response,
+): Promise<void> => {
   const page = Math.max(1, Number(req.query.page) || 1);
   const limit = Math.max(1, Number(req.query.limit) || 10);
   const skip = (page - 1) * limit;
@@ -29,7 +32,7 @@ export const listUsers = async (req: Request, res: Response) => {
 };
 
 // READ GET /users/:id
-export const getUser = async (req: Request, res: Response) => {
+export const getUser = async (req: Request, res: Response): Promise<void> => {
   const id = Number(req.params.id);
 
   if (isNaN(id)) {
@@ -50,7 +53,10 @@ export const getUser = async (req: Request, res: Response) => {
 };
 
 // UPDATE PATCH /users/:id --> merge
-export const patchUser = async (req: Request, res: Response) => {
+export const patchUser = async (
+  req: Request,
+  res: Response,
+): Promise<void> => {
   const id = Number(req.params.id);
 
   if (isNaN(id)) {
@@ -78,7 +84,10 @@ export const patchUser = async (req: Request, res: Response) => {
 };
 
 // DELETE DELETE /users/:id --> soft delete
-export const deleteUser = async (req: Request, res: Response) => {
+export const deleteUser = async (
+  req: Request,
+  res: Response,
+): Promise<void> => {
   const id = Number(req.params.id);
 
   if (isNaN(id)) {

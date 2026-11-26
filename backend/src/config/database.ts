@@ -1,10 +1,10 @@
 import mongoose from "mongoose";
+import { validateEnv } from "./env.ts";
 
-const connectDB = async () => {
+const connectDB = async (): Promise<void> => {
   try {
-    await mongoose.connect(
-      process.env.MONGO_URI ?? "mongodb://localhost:27017/products",
-    );
+    const env = validateEnv();
+    await mongoose.connect(env.mongoUri);
     console.log("MongoDB connected");
   } catch (error) {
     console.error("MongoDB connection failed:", error);

@@ -1,7 +1,9 @@
 import express from "express";
 import cors from "cors";
+import helmet from "helmet";
+import { loadEnv, validateEnv } from "./src/config/env.ts";
 
-process.loadEnvFile();
+loadEnv();
 const app = express();
 
 import { authRouter } from "./src/routes/auth.routes.ts";
@@ -11,6 +13,10 @@ import { cartRouter } from "./src/routes/cart.routes.ts";
 import connectDB from "./src/config/database.ts";
 import { errorHandler } from "./src/middlewares/errorHandler.middleware.ts";
 import { NotFoundError } from "./src/utils/errors.ts";
+
+// Sets defensive HTTP response headers (e.g. X-Content-Type-Options: nosniff, clickjacking/CSP guards)
+// and removes X-Powered-By so attackers cannot easily fingerprint Express.
+app.use(helmet());
 
 const allowedOrigins = process.env.CLIENT_ORIGIN
   ? process.env.CLIENT_ORIGIN.split(",").map((origin) => origin.trim())
@@ -30,21 +36,19 @@ app.use("/api/users", userRouter);
 app.use("/api/cart", cartRouter);
 
 // 404 handler for undefined routes
-app.use((req, res, next) => {
+app.use((req, _res, next) => {
   next(new NotFoundError(`Route ${req.originalUrl} not found`));
 });
 
 // Global error-handling middleware
 app.use(errorHandler);
 
-const port = Number(process.env.PORT ?? 3000);
-const hostname = process.env.HOSTNAME ?? "localhost";
-
-const startServer = async () => {
+const startServer = async (): Promise<void> => {
+  const env = validateEnv();
   await connectDB();
 
-  app.listen(port, hostname, () => {
-    console.log(`Listening on http://${hostname}:${port}`);
+  app.listen(env.port, env.hostname, () => {
+    console.log(`Listening on http://${env.hostname}:${env.port}`);
   });
 };
 

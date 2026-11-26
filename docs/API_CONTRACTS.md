@@ -11,6 +11,7 @@ This document is the network contract between the Angular frontend and the Expre
 All API responses must strictly adhere to the centralized response envelopes defined below. No raw arrays or bare primitives may be returned directly.
 
 ### Success Response Envelope (`ApiResponse<T>`)
+
 ```typescript
 export interface PaginationMeta {
   readonly total: number;
@@ -28,6 +29,7 @@ export interface ApiResponse<T> {
 ```
 
 ### Error Response Envelope (`ApiErrorResponse`)
+
 ```typescript
 export interface ApiErrorResponse {
   readonly success: false;
@@ -35,9 +37,11 @@ export interface ApiErrorResponse {
   readonly errors?: readonly unknown[];
 }
 ```
+
 > ⚠ **Current code:** `errors` is never sent. 500 responses include an extra `error` field containing the raw `err.message`, and any non-HTTP error's message reaches the client. → M4.5-T4
 
 ### Standard Status Codes
+
 - `200 OK`: Successful read or update mutation.
 - `201 Created`: Resource successfully created (signup, create product). Add-to-cart returns `200` (D-014).
 - `400 Bad Request`: Validation failure or business rule violation (e.g., product out of stock).
@@ -52,6 +56,7 @@ export interface ApiErrorResponse {
 ## 2. Flow 1: Public Catalog Browsing & Live Stock
 
 ### Endpoint 1.1: List Products (Paginated)
+
 - **UI Trigger:** User opens homepage catalog grid, changes page, or applies filters.
 - **Method & Route:** `GET /api/products`
 - **Access:** **Public** *(No auth header required)*
@@ -62,6 +67,7 @@ export interface ApiErrorResponse {
   - `search` (optional string). ⚠ Not implemented, ignored by the code (backlog)
 
 #### Success Response (`200 OK`)
+
 ```json
 {
   "success": true,
@@ -93,12 +99,14 @@ export interface ApiErrorResponse {
 ```
 
 #### Database Invariants
+
 - Read queries must use `.lean()` for maximum throughput.
 - Enforce `limit = Math.min(rawLimit, 100)` to prevent memory exhaustion.
 
 ---
 
 ### Endpoint 1.2: Get Single Product Detail
+
 - **UI Trigger:** User clicks a product card to inspect full details.
 - **Method & Route:** `GET /api/products/:id`
 - **Access:** **Public**
@@ -106,6 +114,7 @@ export interface ApiErrorResponse {
   - `id` (required number): Numeric product ID.
 
 #### Success Response (`200 OK`)
+
 ```json
 {
   "success": true,
@@ -127,6 +136,7 @@ export interface ApiErrorResponse {
 ```
 
 #### Error Responses
+
 - `400 Bad Request`: `{"success": false, "message": "Invalid product ID"}` (when `:id` is `NaN`).
 - `404 Not Found`: `{"success": false, "message": "Product not found"}`.
 
@@ -135,10 +145,12 @@ export interface ApiErrorResponse {
 ## 3. Flow 2: Authentication, Session Restore & Identity
 
 ### Endpoint 2.1: Register New User
+
 - **UI Trigger:** User fills in registration form and clicks "Register".
 - **Method & Route:** `POST /api/auth/signup`
 - **Access:** **Public**
 - **Request Body (`SignupDto`):**
+
 ```typescript
 export interface SignupDto {
   readonly email: string;
@@ -154,6 +166,7 @@ export interface SignupDto {
 ```
 
 #### Success Response (`201 Created`)
+
 ```json
 {
   "success": true,
@@ -170,13 +183,17 @@ export interface SignupDto {
 ```
 
 #### Error Responses
+
 - `400 Bad Request`: Missing email or password, or invalid email format.
 - `409 Conflict`: `{"success": false, "message": "Email already in use"}` or `"Username already in use"`.
   > ⚠ **Current code** returns `400` for duplicates, and a concurrent duplicate falls through to a `500` (E11000). → M4.5-T4
+  >
+- `429 Too Many Requests`: `{"success": false, "message": "Too many authentication attempts, please try again later."}` when IP rate limit is exceeded.
 
 > ⚠ **Current code:** also mounted at `POST /api/auth/register`. The body is spread into the user document, so extra fields such as `id`, `isDeleted` or `token` are accepted (→ M4.5-T3). Only `password` is stripped from the response `data`, which still includes `token`, `_id`, `__v` and `isDeleted` (→ M4.5-T1/T3). New ids are generated as `max(id)+1`, which races (→ M4.5-T9).
 
 #### Security Invariants
+
 - Password must be hashed with `bcrypt` (salt rounds $\ge 10$).
 - Password hash must **never** appear in the response payload.
 - JWT must include explicit expiration (`expiresIn: "2h"`).
@@ -184,10 +201,12 @@ export interface SignupDto {
 ---
 
 ### Endpoint 2.2: User Login
+
 - **UI Trigger:** User enters email/username and password and clicks "Log In".
 - **Method & Route:** `POST /api/auth/login`
 - **Access:** **Public**
 - **Request Body (`LoginDto`):**
+
 ```typescript
 export interface LoginDto {
   readonly email?: string;
@@ -197,6 +216,7 @@ export interface LoginDto {
 ```
 
 #### Success Response (`200 OK`)
+
 ```json
 {
   "success": true,
@@ -213,17 +233,21 @@ export interface LoginDto {
 ```
 
 #### Error Responses
+
 - `400 Bad Request`: `{"success": false, "message": "Email/username and password are required"}`.
 - `401 Unauthorized`: `{"success": false, "message": "Invalid credentials"}` *(Generic to prevent username harvesting)*.
+- `429 Too Many Requests`: `{"success": false, "message": "Too many authentication attempts, please try again later."}` when IP rate limit is exceeded.
 
 ---
 
 ### Endpoint 2.3: Session Recovery / Get Current User (`/auth/me`)
+
 - **UI Trigger:** Browser reload or app initialization. Angular `AuthService` validates stored token.
 - **Method & Route:** `GET /api/auth/me`
 - **Access:** **Protected** (`Authorization: Bearer <token>`)
 
 #### Success Response (`200 OK`)
+
 ```json
 {
   "success": true,
@@ -239,6 +263,7 @@ export interface LoginDto {
 ```
 
 #### Error Responses
+
 - `401 Unauthorized`: Token expired or malformed; triggers automatic client-side logout.
 
 ---
@@ -246,6 +271,7 @@ export interface LoginDto {
 ## 4. Flow 3 & 4: Cart Management & Atomic Inventory Sync
 
 ### Cart Data Models & DTOs
+
 ```typescript
 export interface CartItemDto {
   readonly productId: number;
@@ -279,11 +305,13 @@ export interface UpdateCartItemDto {
 ---
 
 ### Endpoint 3.1: Get User Cart
+
 - **UI Trigger:** User clicks cart icon in navigation bar to open slide-out drawer or page.
 - **Method & Route:** `GET /api/cart`
 - **Access:** **Protected** (`Authorization: Bearer <token>`)
 
 #### Success Response (`200 OK`)
+
 ```json
 {
   "success": true,
@@ -311,10 +339,12 @@ export interface UpdateCartItemDto {
 ---
 
 ### Endpoint 3.2: Add Item to Cart (Immediate Stock Decrement)
+
 - **UI Trigger:** User clicks "Add to Cart" on a catalog card.
 - **Method & Route:** `POST /api/cart/items`
 - **Access:** **Protected** (`Authorization: Bearer <token>`)
 - **Request Body (`AddToCartDto`):**
+
 ```json
 {
   "productId": 1,
@@ -323,13 +353,16 @@ export interface UpdateCartItemDto {
 ```
 
 #### Success Response (`200 OK`)
+
 Returns the complete updated `CartSummaryDto`. Each line stores the price and `taxPercentage` copied from the product when it was added (D-010).
 
 #### Error Responses
+
 - `400 Bad Request`: quantity is not a positive integer, or there isn't enough stock: `"Sorry, \"<title>\" is out of stock."` / `"Sorry, only <n> of \"<title>\" available."`
 - `404 Not Found`: `{"success": false, "message": "Product not found"}`.
 
 #### Mandatory Concurrency Invariant:
+
 ```typescript
 // ATOMIC MUTATION: Never read, modify, and save.
 const updatedProduct = await Product.findOneAndUpdate(
@@ -345,10 +378,12 @@ if (!updatedProduct) {
 ---
 
 ### Endpoint 3.3: Adjust Cart Item Quantity (`+` / `-`)
+
 - **UI Trigger:** User clicks `+` or `-` buttons in the cart drawer.
 - **Method & Route:** `PATCH /api/cart/items/:productId`
 - **Access:** **Protected** (`Authorization: Bearer <token>`)
 - **Request Body (`UpdateCartItemDto`):**
+
 ```json
 {
   "quantity": 3
@@ -356,21 +391,25 @@ if (!updatedProduct) {
 ```
 
 #### Behavior & Concurrency:
+
 - `quantity` is the target total for this line, a non-negative integer. $\Delta = target - current$.
 - If $\Delta > 0$: atomically decrement stock with `{ stock: { $gte: Δ } }` and `$inc: -Δ`. If there isn't enough stock, return `400 Bad Request` ("Insufficient stock available").
 - If $\Delta < 0$: restore the stock (`$inc: |Δ|`).
 - If the target is $0$: remove the line and restore its full quantity.
 - `404 Not Found` if the cart or the line doesn't exist.
+
 > ⚠ The cart document itself is updated read-modify-save, so concurrent requests from the same user can race (D-011).
 
 ---
 
 ### Endpoint 3.4: Remove Item from Cart
+
 - **UI Trigger:** User clicks the trash icon on a cart line item.
 - **Method & Route:** `DELETE /api/cart/items/:productId`
 - **Access:** **Protected** (`Authorization: Bearer <token>`)
 
 #### Behavior & Concurrency:
+
 - Removes the line item from the user's cart.
 - Atomically increments product stock by the exact quantity that was held in the cart:
   ```typescript
@@ -381,6 +420,7 @@ if (!updatedProduct) {
 ---
 
 ### Endpoint 3.5: Clear Cart / Mock Checkout
+
 - **UI Trigger:** User clicks "Proceed to Checkout" or "Clear Cart".
 - **Method & Route:** `DELETE /api/cart`
 - **Access:** **Protected** (`Authorization: Bearer <token>`)
@@ -390,25 +430,25 @@ if (!updatedProduct) {
 
 ## 5. Summary Table: Complete API Surface
 
-| # | Method | Path | Access | Flow | Purpose |
-| :- | :--- | :--- | :--- | :--- | :--- |
-| 1 | `GET` | `/api/products` | Public | Flow 1 | Paginated catalog browsing with search & category filters |
-| 2 | `GET` | `/api/products/:id` | Public | Flow 1 | Product detail view |
-| 3 | `POST` | `/api/products` | Protected | Admin ⚠ any logged-in user today (M4.5-T2) | Create product |
-| 4 | `PUT` | `/api/products/:id` | Protected | Admin | Replace product |
-| 5 | `PATCH` | `/api/products/:id` | Protected | Admin | Partial update product |
-| 6 | `DELETE`| `/api/products/:id` | Protected | Admin | Delete product |
-| 7 | `POST` | `/api/auth/signup` (alias `/register`) | Public | Flow 2 | User registration |
-| 8 | `POST` | `/api/auth/login` | Public | Flow 2 | User login |
-| 9 | `GET` | `/api/auth/me` | Protected | Flow 2 | Session recovery on page refresh |
-| 10 | `GET` | `/api/cart` | Protected | Flow 3/4 | Get current user's cart summary |
-| 11 | `POST` | `/api/cart/items` | Protected | Flow 3 | Add item & decrement stock atomically |
-| 12 | `PATCH` | `/api/cart/items/:productId` | Protected | Flow 4 | Update quantity (+/-) & sync stock |
-| 13 | `DELETE`| `/api/cart/items/:productId` | Protected | Flow 4 | Remove line item & restore stock |
-| 14 | `DELETE`| `/api/cart` | Protected | Flow 4 | Clear cart / checkout |
-| 15 | `GET` | `/api/users` | Protected | Admin | List users |
-| 16 | `GET` | `/api/users/:id` | Protected | Account | Get user profile |
-| 17 | `PATCH` | `/api/users/:id` | Protected | Account | Update user profile |
-| 18 | `DELETE` | `/api/users/:id` | Protected | Account | Soft-delete user (`isDeleted: true`) |
+| #    | Method   | Path                                   | Access    | Flow                                       | Purpose                                                   |
+| :--- | :------- | :------------------------------------- | :-------- | :----------------------------------------- | :-------------------------------------------------------- |
+| 1    | `GET`    | `/api/products`                        | Public    | Flow 1                                     | Paginated catalog browsing with search & category filters |
+| 2    | `GET`    | `/api/products/:id`                    | Public    | Flow 1                                     | Product detail view                                       |
+| 3    | `POST`   | `/api/products`                        | Protected | Admin ⚠ any logged-in user today (M4.5-T2) | Create product                                            |
+| 4    | `PUT`    | `/api/products/:id`                    | Protected | Admin                                      | Replace product                                           |
+| 5    | `PATCH`  | `/api/products/:id`                    | Protected | Admin                                      | Partial update product                                    |
+| 6    | `DELETE` | `/api/products/:id`                    | Protected | Admin                                      | Delete product                                            |
+| 7    | `POST`   | `/api/auth/signup` (alias `/register`) | Public    | Flow 2                                     | User registration                                         |
+| 8    | `POST`   | `/api/auth/login`                      | Public    | Flow 2                                     | User login                                                |
+| 9    | `GET`    | `/api/auth/me`                         | Protected | Flow 2                                     | Session recovery on page refresh                          |
+| 10   | `GET`    | `/api/cart`                            | Protected | Flow 3/4                                   | Get current user's cart summary                           |
+| 11   | `POST`   | `/api/cart/items`                      | Protected | Flow 3                                     | Add item & decrement stock atomically                     |
+| 12   | `PATCH`  | `/api/cart/items/:productId`           | Protected | Flow 4                                     | Update quantity (+/-) & sync stock                        |
+| 13   | `DELETE` | `/api/cart/items/:productId`           | Protected | Flow 4                                     | Remove line item & restore stock                          |
+| 14   | `DELETE` | `/api/cart`                            | Protected | Flow 4                                     | Clear cart / checkout                                     |
+| 15   | `GET`    | `/api/users`                           | Protected | Admin                                      | List users                                                |
+| 16   | `GET`    | `/api/users/:id`                       | Protected | Account                                    | Get user profile                                          |
+| 17   | `PATCH`  | `/api/users/:id`                       | Protected | Account                                    | Update user profile                                       |
+| 18   | `DELETE` | `/api/users/:id`                       | Protected | Account                                    | Soft-delete user (`isDeleted: true`)                      |
 
 > ⚠ **Current code:** rows 4–6 also accept any logged-in user (M4.5-T2). Rows 15–18 have **no auth at all**, query the database from the controller, return password hashes, and `PATCH` passes `req.body` straight into `$set` (M4.5-T1).

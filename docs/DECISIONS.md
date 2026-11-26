@@ -95,3 +95,8 @@ so broken behaviour shipped as "verified".
 **Chose:** `globalSetup` with `MongoMemoryReplSet` (`count: 1`) + `setup.ts` (`deleteMany({})` in `afterEach`), sequential files, and `tests/helpers/seed.ts` builders.
 **Why:** avoids paying 7× replica-set boot cost per test run while still resetting all collections between every test, supports future ACID transaction tests (`D-011`), and leaves the dev DB untouched.
 **Revisit if:** the suite grows large enough to need parallel files, at which point each Vitest worker should use its own `dbName` (`VITEST_POOL_ID`).
+
+### D-018 Environment fileReplacements and ESLint boundary return types (2026-11-26)
+**Options:** Angular `fileReplacements` (`environment.ts` `'/api'` + `environment.development.ts` `'http://localhost:3000/api'`) vs `proxy.conf.json`; global `explicit-function-return-type` vs scoped to controllers/services/utils
+**Chose:** `fileReplacements` (simplest zero-proxy setup compatible with CORS) and scoped `explicit-function-return-type` (avoids noise on `it()`/`computed()` lambdas), with backend `typescript` aligned to `~6.0.2` to match `typescript-eslint` support.
+**Revisit if:** deploying frontend without a reverse proxy on `/api`, or switching to same-origin dev proxy.

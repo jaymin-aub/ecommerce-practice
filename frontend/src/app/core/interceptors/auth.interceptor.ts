@@ -1,11 +1,13 @@
-import {
-  HttpErrorResponse,
+import type {
   HttpEvent,
   HttpHandlerFn,
   HttpInterceptorFn,
-  HttpRequest,
+  HttpRequest} from '@angular/common/http';
+import {
+  HttpErrorResponse
 } from '@angular/common/http';
-import { Observable, catchError, throwError } from 'rxjs';
+import type { Observable} from 'rxjs';
+import { catchError, throwError } from 'rxjs';
 import { API_BASE_URL } from '../config/api.config';
 
 export const authInterceptor: HttpInterceptorFn = (

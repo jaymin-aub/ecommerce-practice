@@ -1,5 +1,7 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { signal, WritableSignal } from '@angular/core';
+import type { ComponentFixture} from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
+import type { WritableSignal } from '@angular/core';
+import { signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { CartDrawerComponent } from './cart-drawer.component';
 import { CartService } from '../../../core/services/cart.service';
@@ -7,7 +9,6 @@ import { AuthService } from '../../../core/services/auth.service';
 import type { CartItemDto } from '@shared';
 
 describe('CartDrawerComponent', () => {
-  let component: CartDrawerComponent;
   let fixture: ComponentFixture<CartDrawerComponent>;
 
   let mockIsDrawerOpen: WritableSignal<boolean>;
@@ -101,7 +102,6 @@ describe('CartDrawerComponent', () => {
     });
 
     fixture = TestBed.createComponent(CartDrawerComponent);
-    component = fixture.componentInstance;
     fixture.detectChanges();
   });
 

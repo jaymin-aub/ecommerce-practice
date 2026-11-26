@@ -1,5 +1,7 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { signal, WritableSignal } from '@angular/core';
+import type { ComponentFixture} from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
+import type { WritableSignal } from '@angular/core';
+import { signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { CatalogComponent } from './catalog.component';
 import { ProductService } from '../../core/services/product.service';

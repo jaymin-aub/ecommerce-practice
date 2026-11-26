@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { AuthService } from './auth.service';
 import { API_BASE_URL } from '../config/api.config';
-import type { ApiResponse, LoginDto, SignupDto, UserResponseDto } from '@shared';
+import type { LoginDto, SignupDto, UserResponseDto } from '@shared';
 
 describe('AuthService', () => {
   let service: AuthService;

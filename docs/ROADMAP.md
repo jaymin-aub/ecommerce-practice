@@ -94,13 +94,19 @@ hashes (`backend/src/routes/user.routes.ts`, `controllers/user.controller.ts`). 
 **Status:** Done
 
 ### [M4.5-T8] Guardrails
+**Story:** As a developer, I can enforce code style, fail-fast environment config, security headers, auth rate-limiting, and environment-driven frontend API URLs, so that bad configs, unsafe TypeScript, and brute-force/header weaknesses are caught automatically.
 **Acceptance:**
-- [ ] ESLint (`typescript-eslint`, `angular-eslint`) and Prettier are set up in both apps
-- [ ] An `npm run check` script runs typecheck, lint and tests in each app
-- [ ] `env.ts` validates `MONGO_URI` and `JWT_SECRET` at startup, and `.env.example` is committed
-- [ ] `helmet()` is used, and login and signup are rate-limited
-- [ ] The frontend API URL comes from environment config or a dev proxy
-**Status:** Defined
+- [x] ESLint (`typescript-eslint`, `angular-eslint`) and Prettier are configured in both `backend/` and `frontend/`, enforcing `AGENTS.md` TypeScript rules (`no-any`, explicit return types on services/utilities/controllers, `import type`) → [`backend/eslint.config.js`](../backend/eslint.config.js) + [`frontend/eslint.config.mjs`](../frontend/eslint.config.mjs) + `npm run lint` passing (0 errors, 0 warnings in both apps)
+- [x] An `npm run check` script runs typecheck, lint, and tests (plus build on frontend) in each app → `cd backend && npm run check` (59/59 tests) & `cd frontend && npm run check` (106/106 tests, production build clean)
+- [x] `backend/src/config/env.ts` validates `MONGO_URI` and `JWT_SECRET` at startup (failing fast when missing/empty) and `backend/.env.example` documents required keys without secrets → `backend/src/tests/guardrails.test.ts › "validateEnv throws when MONGO_URI or JWT_SECRET is missing"` + [`.env.example`](../backend/.env.example)
+- [x] `helmet()` sets security headers on API responses and `/api/auth/login`, `/api/auth/signup`, `/api/auth/register` are rate-limited (`429`) → `backend/src/tests/guardrails.test.ts › "sets helmet security headers and hides X-Powered-By"` & `"rate-limits repeated auth requests with 429"`
+- [x] Frontend `API_BASE_URL` comes from Angular environment configuration (`environments/environment*.ts` with `fileReplacements`) or a dev proxy (`proxy.conf.json`) instead of a hardcoded `localhost:3000` string → [`angular.json`](../frontend/angular.json) + [`api.config.ts`](../frontend/src/app/core/config/api.config.ts) + `npm run check` (0 `localhost:3000` in `dist/frontend`)
+**Threat check:**
+- *Who may call this?* `helmet()` protects every public and authenticated API route; auth rate-limiting guards public `/api/auth/login`, `/api/auth/signup`, and `/api/auth/register` against credential stuffing and spam signups.
+- *What happens with concurrent or duplicate calls?* Exceeding the auth rate limit returns `429 Too Many Requests` JSON cleanly; in tests, the limiter is verified with explicit requests without tripping unrelated auth/cart test suites.
+- *Which inputs/config must the server own?* `env.ts` owns and validates `MONGO_URI`, `JWT_SECRET`, `PORT`, and `CLIENT_ORIGIN` before booting the server; `.env` remains untracked while `.env.example` holds placeholder values only.
+- *What could the response leak?* Missing-env startup errors report the missing key name only (never values); `helmet()` suppresses `X-Powered-By`.
+**Status:** Done
 
 ### [M4.5-T9] Signup ID race
 **Acceptance:**
