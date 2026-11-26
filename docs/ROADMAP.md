@@ -79,11 +79,19 @@ hashes (`backend/src/routes/user.routes.ts`, `controllers/user.controller.ts`). 
 **Status:** Defined
 
 ### [M4.5-T7] Isolated test database
+**Story:** As a developer, I can run all backend tests against an isolated in-memory MongoDB replica set, so that tests never touch the dev database, never depend on pre-seeded dev data, and support transactions.
 **Acceptance:**
-- [ ] Backend tests run on `mongodb-memory-server` (a replica set), and each test seeds its own data
-- [ ] Running the tests leaves the dev database unchanged (a check before and after the run)
-**Notes:** today the tests connect to the dev `MONGO_URI`, and `cart.routes.test.ts` deletes user 1's cart.
-**Status:** Defined
+- [x] Shared Vitest setup boots `MongoMemoryReplSet` (`backend/src/tests/setup.ts`) with `fileParallelism: false` (`backend/vitest.config.ts`) and clears collections between tests; no test imports `connectDB()` → [`globalSetup.ts`](../backend/src/tests/globalSetup.ts) + [`setup.ts`](../backend/src/tests/setup.ts) + [`vitest.config.ts`](../backend/vitest.config.ts) (`grep -rn "connectDB" backend/src/tests/` = 0 imports; `npm test` 7 files / 56 passed)
+- [x] In-memory replica set supports multi-document transactions → `backend/src/tests/db-isolation.test.ts › "supports multi-document transactions on MongoMemoryReplSet"`
+- [x] `product.routes.test.ts`, `auth.routes.test.ts`, `cart.routes.test.ts`, `cart.service.test.ts`, and `cart.concurrency.test.ts` seed their own data and pass from a blank DB → `npm run typecheck && npm test` (0 TS errors; 56/56 tests passing)
+- [x] Running `npm test` leaves the dev database (`MONGO_URI`) completely unchanged → dev DB counts verified identical before (`{"users":30,"products":30,"carts":2}`) and after (`{"users":30,"products":30,"carts":2}`) `npm test`
+**Threat check:**
+- *Who may call this?* Test runner only (`NODE_ENV === "test"`). Production/dev server (`app.ts` `startServer`) must continue using `MONGO_URI`.
+- *What happens with concurrent or duplicate calls?* Parallel test files sharing one Mongoose default connection can interleave `afterEach` collection wipes (`deleteMany({})`), causing flaky failures; prevented via `fileParallelism: false` in `vitest.config.ts`.
+- *What inputs/env must tests own?* Test harness owns the `MongoMemoryReplSet` URI and must never connect to `process.env.MONGO_URI` even though `app.ts` calls `process.loadEnvFile()`. (Also note: `backend/app.ts` line 4 calls `process.loadEnvFile()` unconditionally — if `.env` doesn't exist in CI, that throws, which we should note for `M4.5-T8` `env.ts`.)
+- *What could leak?* Test fixtures must stay synthetic and isolated from dev DB records.
+**Notes:** today `auth.routes.test.ts`, `product.routes.test.ts`, and `cart.routes.test.ts` call `connectDB()` (dev `MONGO_URI`), assume seeded `atuny0@sohu.com` / products 1–15 exist, and `cart.routes.test.ts` deletes user 1's cart.
+**Status:** Done
 
 ### [M4.5-T8] Guardrails
 **Acceptance:**

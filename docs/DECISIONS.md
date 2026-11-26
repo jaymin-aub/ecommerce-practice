@@ -89,3 +89,9 @@ so broken behaviour shipped as "verified".
 **Chose:** `/tutor <concept>` (Angular + Node). It teaches from this repo's own code, sets an exercise, and reviews the attempt, only when asked.
 **Why:** the ledger made building slower and got out of date (every testing topic stayed unchecked while about 160 tests existed). Learning works better as a deliberate session than as a gate during feature work.
 **Kept:** the `/slice` REVIEW quiz still checks that the developer understands each diff.
+
+### D-017 Single MongoMemoryReplSet in Vitest globalSetup with sequential files (2026-11-26)
+**Options:** boot a `MongoMemoryReplSet` in `setupFiles` once per test file · boot one `MongoMemoryReplSet` in `globalSetup` and connect/wipe per test in `setup.ts` (`fileParallelism: false`) · plain standalone `MongoMemoryServer`
+**Chose:** `globalSetup` with `MongoMemoryReplSet` (`count: 1`) + `setup.ts` (`deleteMany({})` in `afterEach`), sequential files, and `tests/helpers/seed.ts` builders.
+**Why:** avoids paying 7× replica-set boot cost per test run while still resetting all collections between every test, supports future ACID transaction tests (`D-011`), and leaves the dev DB untouched.
+**Revisit if:** the suite grows large enough to need parallel files, at which point each Vitest worker should use its own `dbName` (`VITEST_POOL_ID`).

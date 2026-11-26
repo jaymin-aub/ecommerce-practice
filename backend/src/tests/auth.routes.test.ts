@@ -1,21 +1,17 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import request from "supertest";
 import { app } from "../../app.ts";
-import connectDB from "../config/database.ts";
-import mongoose from "mongoose";
-import User from "../models/user.model.ts";
-
-beforeAll(async () => {
-  await connectDB();
-});
-
-afterAll(async () => {
-  await User.deleteMany({ email: /test-register.*@example\.com/ });
-  await mongoose.connection.close();
-});
+import { seedUser, signTestToken } from "./helpers/seed.ts";
 
 describe("Auth Routes & Session Verification Integration Tests", () => {
-  let authToken: string;
+  beforeEach(async () => {
+    await seedUser({
+      id: 1,
+      email: "atuny0@sohu.com",
+      username: "atuny0",
+      rawPassword: "password123",
+    });
+  });
 
   it("POST /api/auth/register with standard credentials (omitting age and gender) should return 201", async () => {
     const timestamp = Date.now();
@@ -70,11 +66,15 @@ describe("Auth Routes & Session Verification Integration Tests", () => {
     expect(res.body.token).toBeDefined();
     expect(typeof res.body.token).toBe("string");
     expect(res.body.data.id).toBe(1);
-
-    authToken = res.body.token;
   });
 
   it("GET /api/auth/me with valid Bearer token should return 200 and user id 1", async () => {
+    const authToken = signTestToken({
+      id: 1,
+      email: "atuny0@sohu.com",
+      username: "atuny0",
+    });
+
     const res = await request(app)
       .get("/api/auth/me")
       .set("Authorization", `Bearer ${authToken}`);
@@ -87,6 +87,12 @@ describe("Auth Routes & Session Verification Integration Tests", () => {
   });
 
   it("GET /api/auth/me should strictly exclude password (Data Leak Guard)", async () => {
+    const authToken = signTestToken({
+      id: 1,
+      email: "atuny0@sohu.com",
+      username: "atuny0",
+    });
+
     const res = await request(app)
       .get("/api/auth/me")
       .set("Authorization", `Bearer ${authToken}`);

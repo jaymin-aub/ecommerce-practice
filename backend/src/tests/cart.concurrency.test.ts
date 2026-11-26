@@ -1,11 +1,9 @@
-import jwt from "jsonwebtoken";
-import mongoose from "mongoose";
 import request from "supertest";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { app } from "../../app.ts";
-import connectDB from "../config/database.ts";
 import Cart from "../models/cart.model.ts";
 import Product from "../models/product.model.ts";
+import { seedProduct, signTestToken } from "./helpers/seed.ts";
 
 describe("Cart Concurrency & Adversarial Race Condition Tests", () => {
   const PRODUCT_RACE_1_ID = 8888;
@@ -13,62 +11,32 @@ describe("Cart Concurrency & Adversarial Race Condition Tests", () => {
   const USER_IDS = Array.from({ length: 10 }, (_, i) => 5000 + i);
 
   let tokens: string[];
-  let secretKey: string;
 
-  beforeAll(async () => {
-    await connectDB();
-
-    secretKey = process.env.JWT_SECRET!;
-    if (!secretKey) {
-      throw new Error("JWT_SECRET environment variable is not defined");
-    }
-
+  beforeAll(() => {
     tokens = USER_IDS.map((userId) =>
-      jwt.sign(
-        {
-          id: userId,
-          email: `user${userId}@concurrency-test.com`,
-          username: `user${userId}`,
-        },
-        secretKey,
-        { expiresIn: "1h" },
-      ),
+      signTestToken({
+        id: userId,
+        email: `user${userId}@concurrency-test.com`,
+        username: `user${userId}`,
+      }),
     );
-  });
-
-  afterAll(async () => {
-    await Cart.deleteMany({ userId: { $in: USER_IDS } });
-    await Product.deleteMany({
-      id: { $in: [PRODUCT_RACE_1_ID, PRODUCT_RACE_2_ID] },
-    });
-    await mongoose.connection.close();
-  });
-
-  beforeEach(async () => {
-    // Clean all test users' carts
-    await Cart.deleteMany({ userId: { $in: USER_IDS } });
   });
 
   describe("Race Condition 1: Parallel Add to Cart on the Last Remaining Unit", () => {
     beforeEach(async () => {
-      // Seed dedicated test product with strictly 1 item in stock
-      await Product.findOneAndUpdate(
-        { id: PRODUCT_RACE_1_ID },
-        {
-          id: PRODUCT_RACE_1_ID,
-          title: "Last Unit Rare Item",
-          description: "Adversarial race condition test product with stock: 1",
-          price: 100,
-          rating: 4.9,
-          stock: 1,
-          brand: "AtomicBrand",
-          category: "smartphones",
-          thumbnail: "https://example.com/item.jpg",
-          images: ["https://example.com/item.jpg"],
-          taxPercentage: 12,
-        },
-        { upsert: true, returnDocument: "after" },
-      );
+      await seedProduct({
+        id: PRODUCT_RACE_1_ID,
+        title: "Last Unit Rare Item",
+        description: "Adversarial race condition test product with stock: 1",
+        price: 100,
+        rating: 4.9,
+        stock: 1,
+        brand: "AtomicBrand",
+        category: "smartphones",
+        thumbnail: "https://example.com/item.jpg",
+        images: ["https://example.com/item.jpg"],
+        taxPercentage: 12,
+      });
     });
 
     it("should allow exactly 1 request to succeed and reject 9 with 400 when 10 users race for 1 unit", async () => {

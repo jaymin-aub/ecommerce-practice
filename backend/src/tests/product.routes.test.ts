@@ -1,15 +1,10 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import request from "supertest";
 import { app } from "../../app.ts";
-import connectDB from "../config/database.ts";
-import mongoose from "mongoose";
+import { seedProducts } from "./helpers/seed.ts";
 
-beforeAll(async () => {
-  await connectDB();
-});
-
-afterAll(async () => {
-  await mongoose.connection.close();
+beforeEach(async () => {
+  await seedProducts(15);
 });
 
 describe("Product Routes Integration Tests", () => {

@@ -1,10 +1,8 @@
-import mongoose from "mongoose";
 import request from "supertest";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { app } from "../../app.ts";
-import connectDB from "../config/database.ts";
-import Cart from "../models/cart.model.ts";
 import Product from "../models/product.model.ts";
+import { seedProduct, seedUser, signTestToken } from "./helpers/seed.ts";
 
 describe("Cart Routes Integration Tests (/api/cart)", () => {
   let authToken: string;
@@ -13,46 +11,18 @@ describe("Cart Routes Integration Tests (/api/cart)", () => {
   const PRODUCT_PRICE = 50;
   const TAX_PERCENTAGE = 12;
 
-  beforeAll(async () => {
-    await connectDB();
-
-    // Authenticate with seeded user (ID: 1)
-    const loginRes = await request(app).post("/api/auth/login").send({
-      email: "atuny0@sohu.com",
-      password: "password123",
-    });
-
-    authToken = loginRes.body.token;
-  });
-
-  afterAll(async () => {
-    await Cart.deleteMany({ userId: 1 });
-    await Product.deleteOne({ id: TEST_PRODUCT_ID });
-    await mongoose.connection.close();
-  });
-
   beforeEach(async () => {
-    // Reset test user cart
-    await Cart.deleteMany({ userId: 1 });
+    await seedUser({ id: 1 });
+    authToken = signTestToken({ id: 1 });
 
-    // Reset isolated test product
-    await Product.findOneAndUpdate(
-      { id: TEST_PRODUCT_ID },
-      {
-        id: TEST_PRODUCT_ID,
-        title: "Cart Route Test Item",
-        description: "Test product for cart route integration testing",
-        price: PRODUCT_PRICE,
-        rating: 4.5,
-        stock: INITIAL_STOCK,
-        brand: "TestBrand",
-        category: "skincare",
-        thumbnail: "https://example.com/test.jpg",
-        images: ["https://example.com/test.jpg"],
-        taxPercentage: TAX_PERCENTAGE,
-      },
-      { upsert: true, returnDocument: "after" },
-    );
+    await seedProduct({
+      id: TEST_PRODUCT_ID,
+      title: "Cart Route Test Item",
+      description: "Test product for cart route integration testing",
+      price: PRODUCT_PRICE,
+      stock: INITIAL_STOCK,
+      taxPercentage: TAX_PERCENTAGE,
+    });
   });
 
   describe("a) Security Gate: Reject unauthenticated requests with 401", () => {

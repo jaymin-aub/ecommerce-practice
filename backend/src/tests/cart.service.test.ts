@@ -1,10 +1,8 @@
-import mongoose from "mongoose";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import connectDB from "../config/database.ts";
-import Cart from "../models/cart.model.ts";
+import { beforeEach, describe, expect, it } from "vitest";
 import Product from "../models/product.model.ts";
 import { CartService } from "../services/cart.service.ts";
 import { BadRequestError, NotFoundError } from "../utils/errors.ts";
+import { seedProduct } from "./helpers/seed.ts";
 
 describe("CartService - Atomic Inventory & Cart Operations", () => {
   const cartService = new CartService();
@@ -14,38 +12,16 @@ describe("CartService - Atomic Inventory & Cart Operations", () => {
   const PRODUCT_PRICE = 50;
   const TAX_PERCENTAGE = 12;
 
-  beforeAll(async () => {
-    await connectDB();
-  });
-
-  afterAll(async () => {
-    await Cart.deleteMany({ userId: TEST_USER_ID });
-    await Product.deleteOne({ id: TEST_PRODUCT_ID });
-    await mongoose.connection.close();
-  });
-
   beforeEach(async () => {
-    // Reset test user cart
-    await Cart.deleteMany({ userId: TEST_USER_ID });
-
-    // Seed or reset isolated test product
-    await Product.findOneAndUpdate(
-      { id: TEST_PRODUCT_ID },
-      {
-        id: TEST_PRODUCT_ID,
-        title: "Test Cart Product",
-        description: "Product dedicated to CartService integration tests",
-        price: PRODUCT_PRICE,
-        rating: 4.8,
-        stock: INITIAL_STOCK,
-        brand: "TestBrand",
-        category: "skincare",
-        thumbnail: "https://example.com/test.jpg",
-        images: ["https://example.com/test.jpg"],
-        taxPercentage: TAX_PERCENTAGE,
-      },
-      { upsert: true, returnDocument: "after" },
-    );
+    await seedProduct({
+      id: TEST_PRODUCT_ID,
+      title: "Test Cart Product",
+      description: "Product dedicated to CartService integration tests",
+      price: PRODUCT_PRICE,
+      rating: 4.8,
+      stock: INITIAL_STOCK,
+      taxPercentage: TAX_PERCENTAGE,
+    });
   });
 
   describe("getCart", () => {
