@@ -100,3 +100,9 @@ so broken behaviour shipped as "verified".
 **Options:** Angular `fileReplacements` (`environment.ts` `'/api'` + `environment.development.ts` `'http://localhost:3000/api'`) vs `proxy.conf.json`; global `explicit-function-return-type` vs scoped to controllers/services/utils
 **Chose:** `fileReplacements` (simplest zero-proxy setup compatible with CORS) and scoped `explicit-function-return-type` (avoids noise on `it()`/`computed()` lambdas), with backend `typescript` aligned to `~6.0.2` to match `typescript-eslint` support.
 **Revisit if:** deploying frontend without a reverse proxy on `/api`, or switching to same-origin dev proxy.
+
+### D-019 Comment out unused `/api/users` mount rather than hardening or deleting (2026-11-26)
+**Options:** harden `/api/users` now with `UserService` + auth + ownership · delete `user.routes.ts` / `user.controller.ts` completely · comment out only the `/api/users` mount in `app.ts`
+**Chose:** comment out `userRouter` import and mount in `app.ts` with a `SECURITY NOTE`, leaving `user.routes.ts` and `user.controller.ts` compiling on disk.
+**Why:** Flows 1–4 don't call `/api/users`, so unmounting closes the password-hash leak immediately (`404`) while keeping the scaffold typechecked for near-future use.
+**Revisit when:** building a user profile or admin management flow (requires `authMiddleware`, `403` ownership, `UserService`, and validated DTOs first).

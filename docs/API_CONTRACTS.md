@@ -446,9 +446,9 @@ if (!updatedProduct) {
 | 12   | `PATCH`  | `/api/cart/items/:productId`           | Protected | Flow 4                                     | Update quantity (+/-) & sync stock                        |
 | 13   | `DELETE` | `/api/cart/items/:productId`           | Protected | Flow 4                                     | Remove line item & restore stock                          |
 | 14   | `DELETE` | `/api/cart`                            | Protected | Flow 4                                     | Clear cart / checkout                                     |
-| 15   | `GET`    | `/api/users`                           | Protected | Admin                                      | List users                                                |
-| 16   | `GET`    | `/api/users/:id`                       | Protected | Account                                    | Get user profile                                          |
-| 17   | `PATCH`  | `/api/users/:id`                       | Protected | Account                                    | Update user profile                                       |
-| 18   | `DELETE` | `/api/users/:id`                       | Protected | Account                                    | Soft-delete user (`isDeleted: true`)                      |
+| 15   | `GET`    | `/api/users`                           | Disabled (`404`) | Future Admin | List users (commented out in `app.ts`)                    |
+| 16   | `GET`    | `/api/users/:id`                       | Disabled (`404`) | Future Account | Get user profile (commented out in `app.ts`)            |
+| 17   | `PATCH`  | `/api/users/:id`                       | Disabled (`404`) | Future Account | Update user profile (commented out in `app.ts`)         |
+| 18   | `DELETE` | `/api/users/:id`                       | Disabled (`404`) | Future Account | Soft-delete user (commented out in `app.ts`)            |
 
-> ⚠ **Current code:** rows 4–6 also accept any logged-in user (M4.5-T2). Rows 15–18 have **no auth at all**, query the database from the controller, return password hashes, and `PATCH` passes `req.body` straight into `$set` (M4.5-T1).
+> ⚠ **Current code:** rows 4–6 also accept any logged-in user (M4.5-T2). Rows 15–18 (`user.routes.ts` / `user.controller.ts`) are unmounted in `backend/app.ts` and return `404` because Flows 1–4 do not use them (`M4.5-T1`). Before re-enabling them in the future, add `authMiddleware`, ownership `403` checks, a `UserService`, password/token exclusion, and a validated update DTO.

@@ -8,7 +8,8 @@ const app = express();
 
 import { authRouter } from "./src/routes/auth.routes.ts";
 import { productRouter } from "./src/routes/product.routes.ts";
-import { userRouter } from "./src/routes/user.routes.ts";
+// Unused in Flows 1-4; kept disabled so user records/password hashes aren't exposed publicly.
+// import { userRouter } from "./src/routes/user.routes.ts";
 import { cartRouter } from "./src/routes/cart.routes.ts";
 import connectDB from "./src/config/database.ts";
 import { errorHandler } from "./src/middlewares/errorHandler.middleware.ts";
@@ -32,7 +33,10 @@ app.use(
 app.use(express.json());
 app.use("/api/auth", authRouter);
 app.use("/api/products", productRouter);
-app.use("/api/users", userRouter);
+// SECURITY NOTE: Before uncommenting /api/users, add authMiddleware, ownership checks (403),
+// a UserService (controller currently queries Mongoose directly), password/token stripping,
+// and a validated update DTO (PATCH currently passes raw req.body into $set).
+// app.use("/api/users", userRouter);
 app.use("/api/cart", cartRouter);
 
 // 404 handler for undefined routes

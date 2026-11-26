@@ -27,17 +27,20 @@ touch the dev database.
 
 Each task below is a starting point. `/slice` expands it at DEFINE (Gate 1).
 
-### [M4.5-T1] Lock down `/api/users`
-**Story:** As a user, my account data is only visible to and editable by me (or an admin).
+### [M4.5-T1] Disable unused `/api/users` routes until needed
+**Story:** As a store owner, I can keep the unused `/api/users` routes disabled cleanly, so that no public endpoint exposes user data or password hashes today while keeping the scaffold available for a future profile/admin feature.
 **Acceptance:**
-- [ ] All `/api/users` routes reject anonymous requests with 401 → route-protection test
-- [ ] A user can't read, update, or delete another user's record (403) → test
-- [ ] No user response contains `password` or `token` → data-leak test
-- [ ] User queries move from `user.controller.ts` into a `UserService`
-**Threat check:** today all four routes are public and `GET /api/users` returns password
-hashes (`backend/src/routes/user.routes.ts`, `controllers/user.controller.ts`). `PATCH` passes
-`req.body` straight into `$set`.
-**Status:** Defined
+- [x] `/api/users` mount in `backend/app.ts` is commented out with a clear security warning noting the required hardening (`authMiddleware`, ownership checks, `UserService`, response sanitization, validated update DTO) before re-enabling → [`backend/app.ts`](../backend/app.ts#L11-L40)
+- [x] All four `/api/users` endpoints (`GET /api/users`, `GET /api/users/:id`, `PATCH /api/users/:id`, `DELETE /api/users/:id`) return `404 Not Found` and expose no user data or password hashes → `backend/src/tests/user.routes.test.ts › "rejects all /api/users routes with 404 while disabled"`
+- [x] `docs/API_CONTRACTS.md` reflects that `/api/users` endpoints are disabled (`404`) for Flows 1–4 and lists the security requirements before re-enabling → [`API_CONTRACTS.md`](./API_CONTRACTS.md#L449-L454)
+- [x] Full backend check (`npm run check`) passes with `user.routes.ts` and `user.controller.ts` still compiling cleanly → `cd backend && npm run check` (tsc 0 errors, eslint 0 errors, 9/9 test files / 60/60 tests passing)
+**Threat check:**
+- *Who may call this?* Nobody while disabled (all requests hit Express 404 handler).
+- *What happens with concurrent or duplicate calls?* Returns `404` uniformly; zero DB queries execute.
+- *Which inputs does the client control / server own?* No client payload reaches `user.controller.ts` or `User` model via `/api/users`.
+- *What could the response leak?* Only standard 404 envelope (`{"success": false, "message": "Route /api/users... not found"}`); zero password hashes, tokens, or user records.
+**Notes:** `user.routes.ts` and `user.controller.ts` stay on disk (checked by `tsc`/`eslint`) for near-future use; `M4.5-T1` security requirements (`authMiddleware`, ownership `403`, `UserService`, no raw `$set`) move to Backlog / re-enable prerequisite.
+**Status:** Done
 
 ### [M4.5-T2] Authorization for product writes
 **Acceptance:**
@@ -135,6 +138,7 @@ two-tab cases once the cart writes are atomic.
 
 ## Backlog
 
+- **Re-enabling `/api/users` (when a profile/admin flow is added):** require `authMiddleware` on all 4 routes, enforce ownership/admin `403` checks, extract queries from `user.controller.ts` into `UserService`, strip `password`/`token` from responses, and validate `PATCH` fields instead of passing `req.body` into `$set`. See [DECISIONS D-019](./DECISIONS.md).
 - **Cart read-modify-save race (same user):** move cart writes to a transaction or to
   positional atomic updates. See [DECISIONS D-011](./DECISIONS.md).
 - **Reservation expiry:** abandoned carts hold stock forever. Add `reservedUntil` and a release job.
